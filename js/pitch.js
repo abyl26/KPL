@@ -67,7 +67,8 @@ function substitutes(state, match, lang) {
 export function pitch(state, match, lang, meta = PLAYERS) {
   const [home, away] = [match.homeId, match.awayId].map((club, i) => team(state, match, club, lang, meta, i === 1));
   if (!home.html && !away.html) return '';
-  return `<div class="pitch-heads">${home.head}${away.head}</div><div class="pitch">${home.html}${away.html}</div>`
+  return (match.status === 'scheduled' ? `<p class="draft">${t('draft', lang)}</p>` : '')
+    + `<div class="pitch-heads">${home.head}${away.head}</div><div class="pitch">${home.html}${away.html}</div>`
     + `<p class="photo-credit note">${t('photoSource', lang)}</p>`
     + substitutes(state, match, lang);
 }
