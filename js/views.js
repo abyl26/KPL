@@ -68,6 +68,45 @@ function card(state, match, lang, now) {
     + `<span class="teams">${side('home', 'away')}${side('away', 'home')}</span></a>`;
 }
 
+const ICON_PATHS = {
+  matches: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  table: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  clubs: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
+  news: '<path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h4"/>',
+  transfers: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>',
+};
+
+export const tabsView = (page, lang) => Object.entries(ICON_PATHS).map(([p, path]) =>
+  `<a href="#/${p}" class="${p === page ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>${t(p, lang)}</a>`).join('');
+
+// Номер календарного дня в Казахстане (UTC+5).
+const day = value => Math.floor((new Date(value).getTime() + 5 * 3600000) / 86400000);
+
+function plural(n, lang) {
+  if (lang === 'kz') return t('dayMany', lang);
+  const tail = n % 100;
+  if (tail > 10 && tail < 20) return t('dayMany', lang);
+  return t(n % 10 === 1 ? 'dayOne' : n % 10 >= 2 && n % 10 <= 4 ? 'dayFew' : 'dayMany', lang);
+}
+
+// Отсчёт до ближайшего тура; в нём показываем матч избранного клуба.
+function countdown(state, lang, now, favorites) {
+  if (state.matches.some(m => m.status === 'live')) return '';
+  const next = sortForList(state.matches.filter(m => m.status === 'scheduled' && day(m.kickoff) >= day(now)))[0];
+  if (!next) return '';
+  const left = day(next.kickoff) - day(now);
+  if (!left) return '';
+  const mine = state.matches.find(m => m.round === next.round && m.status === 'scheduled'
+    && (favorites.includes(m.homeId) || favorites.includes(m.awayId)));
+  const side = id => `<span>${crest(byId(state.clubs, id), 'lg')}${h(byId(state.clubs, id)?.name[lang] ?? '?')}</span>`;
+  const duel = mine
+    ? `<a class="duel" href="#/match/${h(mine.id)}">${side(mine.homeId)}<b>—</b>${side(mine.awayId)}</a>`
+    : `<a class="pick" href="#/clubs">${t('pickClub', lang)}</a>`;
+  const label = `${plural(left, lang)} ${t('before', lang)} ${h(next.round)}`;
+  return `<section class="countdown"><p><b>${left}</b><span>${lang === 'kz' ? `${t('round', lang)} ${h(next.round)} ${t('before', lang)} ${plural(left, lang)}` : label}</span>`
+    + `<small>${t('from', lang).replace('{date}', h(formatKickoff(next.kickoff, lang).date))}</small></p>${duel}</section>`;
+}
+
 // Крупное табло на странице матча.
 function hero(state, match, lang, now) {
   const [home, away] = [match.homeId, match.awayId].map(id => byId(state.clubs, id));
@@ -135,7 +174,7 @@ export function matchesView(state, lang, now, filter = 'all', favorites = []) {
   const live = list.filter(m => m.status === 'live');
   const rest = list.filter(m => m.status !== 'live');
   const rounds = [...new Set(rest.map(m => m.round))].sort((a, b) => kind === 'results' ? b - a : a - b);
-  return '<div class="feed">' + menu + picker + block(`★ ${t('myMatches', lang)}`, mine) + block('LIVE', live, ' class="live"')
+  return '<div class="feed">' + (filter === 'all' ? countdown(state, lang, now, favorites) : '') + menu + picker + block(`★ ${t('myMatches', lang)}`, mine) + block('LIVE', live, ' class="live"')
     + rounds.map(r => block(`${t('round', lang)} ${h(r)}`, rest.filter(m => m.round === r))).join('')
     + `</div>${miniTable(state, lang)}`;
 }
@@ -211,10 +250,26 @@ export function newsView(state, lang) {
 }
 
 export function transfersView(state, clubId, lang) {
-  const filter = `<nav class="chips"><a href="#/transfers" class="${clubId ? '' : 'on'}">${t('all', lang)}</a>`
+  const filter = `<nav class="chips scroll"><a href="#/transfers" class="${clubId ? '' : 'on'}">${t('all', lang)}</a>`
     + state.clubs.map(c => `<a href="#/transfers/${h(c.id)}" class="${c.id === clubId ? 'on' : ''}">${h(c.name[lang])}</a>`).join('') + '</nav>';
   const list = state.transfers.filter(x => !clubId || x.clubIds.includes(clubId))
-    .sort((a, b) => b.date.localeCompare(a.date));
-  return filter + (list.length ? list.map(x => `<article><small>${h(x.date)}</small><h3>${h(x.playerName)}</h3>`
-    + `<p>${h(x.from)} → ${h(x.to)}</p>${source(x.sourceUrl, lang)}</article>`).join('') : empty(lang));
+    .sort((a, b) => b.date.localeCompare(a.date) || a.playerName.localeCompare(b.playerName, 'ru'));
+  if (!list.length) return filter + empty(lang);
+  // В базе клубы записаны названиями; узнаём свои, чтобы поставить эмблему.
+  const find = name => state.clubs.find(c => c.name.ru === name || c.name.kz === name);
+  const team = name => find(name) ? badge(find(name), lang) : `<span class="club"><span class="name">${h(name)}</span></span>`;
+  const row = x => {
+    const url = safeUrl(x.sourceUrl);
+    return `<li><span class="who"><b>${h(x.playerName)}</b><span class="route">${team(x.from)}<i>→</i>${team(x.to)}</span></span>`
+      + (url ? `<a class="source" href="${h(url)}" target="_blank" rel="noopener" aria-label="${t('source', lang)}: ${h(x.playerName)}">↗</a>` : '') + '</li>';
+  };
+  const block = (title, rows) => rows.length
+    ? `<section class="block moves"><h2>${title}</h2><ul>${rows.map(row).join('')}</ul></section>` : '';
+  const club = clubId && byId(state.clubs, clubId);
+  if (club) {
+    const incoming = list.filter(x => find(x.to) === club);
+    return filter + block(t('incoming', lang), incoming) + block(t('outgoing', lang), list.filter(x => !incoming.includes(x)));
+  }
+  return filter + [...new Set(list.map(x => x.date))]
+    .map(d => block(h(formatKickoff(`${d}T12:00:00Z`, lang).date), list.filter(x => x.date === d))).join('');
 }

@@ -23,7 +23,12 @@ function render() {
   const [, page = 'matches', id = null] = location.hash.split('/');
   $('demo').textContent = failed ? t('offline', lang) : client ? '' : t('demo', lang);
   $('demo').hidden = !$('demo').textContent;
-  if (!state) return;
+  $('tabs').innerHTML = views.tabsView(page, lang);
+  if (!state) {
+    // Данные не пришли вовсе: вместо вечной загрузки говорим об этом.
+    if (failed) $('app').innerHTML = `<p class="empty">${t('offline', lang)}</p>`;
+    return;
+  }
   const now = new Date();
   const pages = {
     matches: () => views.matchesView(state, lang, now, id ?? 'all', favorites),
@@ -40,8 +45,6 @@ function render() {
   if (html !== shown) { $('app').innerHTML = html; shown = html; }
   document.documentElement.lang = lang === 'kz' ? 'kk' : 'ru';
   $('lang').textContent = lang === 'ru' ? 'ҚАЗ' : 'РУС';
-  $('tabs').innerHTML = ['matches', 'table', 'clubs', 'news', 'transfers']
-    .map(p => `<a href="#/${p}" class="${p === page ? 'on' : ''}">${t(p, lang)}</a>`).join('');
 }
 
 $('lang').addEventListener('click', () => {
