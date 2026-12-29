@@ -1,4 +1,4 @@
-:root { color-scheme:dark; --bg:#0c1824; --card:#13263a; --line:#21374f; --text:#eef4fa; --dim:#8ba2ba; --live:#ff4d5e; --accent:#2cc4e0; --gold:#fdc431; --head:#0f2c49; }
+:root { color-scheme:dark; --bg:#06202e; --card:#0c3247; --line:#17465f; --text:#eef4fa; --dim:#8ba2ba; --live:#ff4d5e; --accent:#35d0e8; --gold:#fec50c; --head:#0a4058; --sky:#00879f; }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 'Fira Sans',system-ui,sans-serif; padding-bottom:72px; }
 a { color:inherit; text-decoration:none; }
@@ -149,9 +149,44 @@ label { display:grid; gap:4px; color:var(--dim); font-size:13px; }
   .flip i { animation-duration:1ms; animation-delay:0s; }
 }
 
+/* Характер сайта: небесный цвет флага, золото и орнамент «қошқар мүйіз». */
+.top { background:linear-gradient(180deg,#0096b4,#007089); border:0; }
+.top header { position:relative; }
+.top::after { content:''; display:block; height:18px; background:var(--head) url(img/ornament.svg) repeat-x center / 36px 18px; }
+.logo em { color:var(--gold); }
+#lang { background:rgba(0,0,0,.2); border-color:rgba(255,255,255,.3); }
+.countdown { position:relative; overflow:hidden; background:linear-gradient(160deg,#00afca,#006a86 75%); padding:20px 16px 34px; }
+.countdown::before { content:''; position:absolute; width:190px; height:190px; border-radius:50%; right:-70px; top:-90px; background:repeating-conic-gradient(var(--gold) 0 6deg, transparent 6deg 15deg); opacity:.35; }
+.countdown::after { content:''; position:absolute; left:0; right:0; bottom:4px; height:18px; background:url(img/ornament.svg) repeat-x center / 36px 18px; }
+.countdown > * { position:relative; }
+.countdown p b { color:var(--gold); font-size:72px; text-shadow:0 3px 0 rgba(0,0,0,.18); }
+.countdown small { color:#dff7fb; }
+.pick { color:#fff; border-bottom:2px solid var(--gold); }
+.block h2 { color:var(--gold); border-bottom:2px solid var(--sky); }
+.chips a.on { background:var(--gold); border-color:var(--gold); color:#08222f; font-weight:600; }
+.clubhead { position:relative; overflow:hidden; padding-bottom:34px; border-bottom:4px solid var(--home); }
+.clubhead::after, .hero::after { content:''; position:absolute; left:0; right:0; bottom:4px; height:18px; opacity:.6; background:url(img/ornament.svg) repeat-x center / 36px 18px; }
+.hero { position:relative; padding-bottom:30px; }
+.venue { text-align:center; color:var(--dim); margin:10px 0; }
+.facts { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--line); border-radius:14px; overflow:hidden; margin:10px 0; }
+.facts div { background:var(--card); padding:10px 14px; display:flex; flex-direction:column; min-width:0; }
+.facts div:last-child:nth-child(odd) { grid-column:1 / -1; }
+.squad ul, .leaders ol { list-style:none; margin:0; padding:0; }
+.squad li { display:flex; align-items:center; gap:10px; padding:9px 14px; border:0; border-top:1px solid var(--line); }
+.squad li span { flex:1; min-width:0; }
+.num { width:26px; flex:none; font:800 18px/1 'Fira Sans Condensed',system-ui,sans-serif; color:var(--gold); text-align:center; }
+.leaders li { display:grid; grid-template-columns:24px 1fr auto; gap:8px; align-items:center; padding:9px 14px; border-top:1px solid var(--line); }
+.leaders small .crest { width:14px; height:14px; }
+.leaders .n { font:800 22px/1 'Fira Sans Condensed',system-ui,sans-serif; color:var(--gold); }
+.note { font-size:12px; color:var(--dim); }
+tr.champion td:first-child { box-shadow:inset 3px 0 var(--gold); }
+tr.down td:first-child { box-shadow:inset 3px 0 var(--live); }
+
 /* Компьютер и планшет */
 @media (min-width:800px) {
   .top header, main { max-width:1040px; }
+  .facts { grid-template-columns:repeat(3,1fr); }
+  .facts div:last-child:nth-child(odd) { grid-column:auto; }
   .top header { flex-wrap:nowrap; gap:16px; }
   .logo { margin-right:24px; }
   body { padding-bottom:24px; }
