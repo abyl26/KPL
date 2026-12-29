@@ -98,8 +98,12 @@ h2.live, small.live { color:var(--live); }
 .pitch .line { position:relative; z-index:1; gap:4px; }
 .dot { position:relative; display:flex; flex-direction:column; align-items:center; gap:5px; flex:1 1 0; min-width:0; max-width:96px; }
 .dot b { display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:var(--kit); color:var(--kit-ink); border:2px solid rgba(255,255,255,.85); font:900 19px/1 var(--display); }
-.dot span { max-width:100%; padding:1px 5px; border-radius:3px; background:rgba(4,16,22,.75); font-size:11px; line-height:1.3; text-align:center; overflow-wrap:anywhere; }
+.dot span { max-width:100%; padding:1px 5px; border-radius:3px; background:rgba(4,16,22,.75); font-size:11px; line-height:1.3; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .dot em { position:absolute; font-style:normal; }
+.dot .face { width:46px; height:46px; border-radius:50%; object-fit:cover; object-position:top; background:#e9eef2; border:3px solid var(--kit); }
+.dot span i { font-style:normal; color:var(--dim); }
+.face { flex:none; width:44px; height:44px; border-radius:50%; object-fit:cover; object-position:top; background:#e9eef2; }
+.face.none { background:var(--surface); }
 .dot .ball { left:calc(50% - 30px); top:24px; font-size:13px; }
 .dot .ball.own { filter:hue-rotate(300deg) saturate(4); }
 .dot .yc, .dot .rc { left:calc(50% - 26px); top:-2px; }

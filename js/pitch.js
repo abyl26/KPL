@@ -1,5 +1,6 @@
 // Составы на поле: хозяева и гости у своих ворот; на широком экране поле лежит горизонтально.
 import { PLAYERS } from './squads.js';
+import { photo } from './photos.js';
 import { crest, escapeHtml as h } from './views.js';
 import { t } from './i18n.js';
 
@@ -39,7 +40,13 @@ function team(state, match, clubId, lang, meta, away) {
   const club = state.clubs.find(c => c.id === clubId);
   const colour = hex(club?.color);
   let n = 0;
-  const dot = p => `<div class="dot" style="--n:${n++}"><b>${p.number || h(surname(p)[0])}</b>${marks(events, p.id)}<span>${h(surname(p))}</span></div>`;
+  // С фото номер переезжает в подпись, без фото остаётся в кружке.
+  const dot = p => {
+    const face = photo(p.id);
+    const circle = face ? `<img class="face" src="${face}" alt="" width="46" height="46">` : `<b>${p.number || h(surname(p)[0])}</b>`;
+    const number = face && p.number ? `<i>${p.number}</i> ` : '';
+    return `<div class="dot" style="--n:${n++}">${circle}${marks(events, p.id)}<span>${number}${h(surname(p))}</span></div>`;
+  };
   const rows = [[keeper], ...lines].map(line => `<div class="line">${line.map(dot).join('')}</div>`);
   return {
     head: `<p class="pitch-team${away ? ' away' : ''}">${crest(club)}<span>${h(club?.name[lang])}</span><small>${sizes.join('-')}</small></p>`,
@@ -61,5 +68,6 @@ export function pitch(state, match, lang, meta = PLAYERS) {
   const [home, away] = [match.homeId, match.awayId].map((club, i) => team(state, match, club, lang, meta, i === 1));
   if (!home.html && !away.html) return '';
   return `<div class="pitch-heads">${home.head}${away.head}</div><div class="pitch">${home.html}${away.html}</div>`
+    + `<p class="photo-credit note">${t('photoSource', lang)}</p>`
     + substitutes(state, match, lang);
 }

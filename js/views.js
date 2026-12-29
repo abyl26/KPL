@@ -4,6 +4,7 @@ import { t } from './i18n.js';
 import { CRESTS } from './crests.js';
 import { pitch } from './pitch.js';
 import { STATS } from './stats.js';
+import { photo } from './photos.js';
 import { CLUB_INFO, TABLE_2026, SCORERS_2026, ASSISTS_2026 } from './info.js';
 import { PLAYERS, COACHES } from './squads.js';
 
@@ -313,7 +314,9 @@ export function clubView(state, id, lang, now = new Date(), favorites = []) {
   const own = state.players.filter(p => p.clubId === id);
   const person = p => {
     const age = PLAYERS[p.id]?.[1];
-    return `<li><b class="num">${p.number || ''}</b><span>${h(p.name)}</span>${age ? `<small>${age}</small>` : ''}</li>`;
+    const face = photo(p.id);
+    const picture = face ? `<img class="face" src="${face}" alt="" loading="lazy" width="44" height="44">` : '<i class="face none"></i>';
+    return `<li><b class="num">${p.number || ''}</b>${picture}<span>${h(p.name)}</span>${age ? `<small>${age}</small>` : ''}</li>`;
   };
   const group = (pos, title) => {
     const list = own.filter(p => (PLAYERS[p.id]?.[0] ?? 'other') === pos).sort((x, y) => (x.number || 999) - (y.number || 999));
@@ -331,7 +334,7 @@ export function clubView(state, id, lang, now = new Date(), favorites = []) {
   return `<div class="clubhead" style="--home:${color(club.color)};--ink:${ink(color(club.color))}"><span class="mark-bg" aria-hidden="true">${crest(club, 'xl')}</span>${crest(club, 'xl')}<h2>${h(club.name[lang])}</h2></div>`
     + `<button class="fav" data-fav="${h(id)}" aria-pressed="${on}">${on ? '★' : '☆'} ${t(on ? 'favorited' : 'favorite', lang)}</button>`
     + facts + summary + `<h3>${t('squad', lang)}</h3>`
-    + (squad ? `${squad}<p class="note">${t('squadNote', lang)}</p>` : empty(lang))
+    + (squad ? `${squad}<p class="note">${t('squadNote', lang)} ${t('photoSource', lang)}</p>` : empty(lang))
     + `<h3>${t('matches', lang)}</h3>${games || empty(lang)}`;
 }
 
