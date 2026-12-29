@@ -156,9 +156,13 @@ const tiles = (clubs, lang, favorites = []) => '<div class="grid">' + clubs.map(
 
 function miniTable(state, lang) {
   if (!state.clubs.length) return '';
-  const rows = standings(state.clubs, state.matches, state.events).map((r, i) =>
-    `<li><a href="#/club/${h(r.clubId)}"><b>${i + 1}</b>${badge(byId(state.clubs, r.clubId), lang)}<b>${r.points}</b></a></li>`).join('');
-  return `<aside class="side"><h2>${t('table', lang)}</h2><ol>${rows}</ol></aside>`;
+  // Пока никто не сыграл, таблица из нулей бесполезна: показываем прошлый сезон.
+  const played = state.matches.some(started);
+  const list = played ? standings(state.clubs, state.matches, state.events).map(r => [r.clubId, r.points])
+    : TABLE_2026.filter(r => byId(state.clubs, r[0])).map(r => [r[0], r[7]]);
+  const rows = list.map(([id, points], i) =>
+    `<li><a href="#/club/${h(id)}"><b>${i + 1}</b>${badge(byId(state.clubs, id), lang)}<b>${points}</b></a></li>`).join('');
+  return `<aside class="side"><h2>${t(played ? 'table' : 'season26', lang)}</h2><ol>${rows}</ol></aside>`;
 }
 
 export function matchesView(state, lang, now, filter = 'all', favorites = []) {
