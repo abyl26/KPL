@@ -39,16 +39,17 @@ function badge(club, lang, marks = '') {
   return `<span class="club">${crest(club)}<span class="name">${h(club?.name[lang] ?? '?')}</span>${marks}</span>`;
 }
 
-// Время или минута слева, счёт по командам справа.
-function timing(match, lang, now) {
-  const kickoff = formatKickoff(match.kickoff, lang);
-  if (match.status === 'postponed') return `<b>—</b><small>${t('postponed', lang)}</small>`;
+// Середина строки: время до игры, счёт во время и после неё.
+function centre(match, goals, lang, now) {
+  if (goals) {
+    const minute = liveMinute(match, now);
+    const note = match.status === 'live' ? (minute.kind === 'half' ? t('half', lang) : h(minute.text)) : '';
+    return `<b class="g">${goals.home}</b><i>:</i><b class="g">${goals.away}</b>${note ? `<small class="live">${note}</small>` : ''}`;
+  }
+  if (match.status === 'postponed') return `<small>${t('postponed', lang)}</small>`;
+  const { time } = formatKickoff(match.kickoff, lang);
   // Полночь означает, что точное время ещё не объявлено.
-  if (match.status === 'scheduled') return kickoff.time === '00:00'
-    ? `<b>${h(kickoff.date)}</b>` : `<b>${kickoff.time}</b><small>${h(kickoff.date)}</small>`;
-  const minute = liveMinute(match, now);
-  if (match.status === 'finished') return `<b>${h(kickoff.date)}</b><small>${t('finished', lang)}</small>`;
-  return `<b class="live">${minute.kind === 'half' ? t('half', lang) : h(minute.text)}</b>`;
+  return time === '00:00' ? '<i>–</i>' : `<b class="time">${time}</b>`;
 }
 
 const reds = (state, match, clubId) => state.events
@@ -61,13 +62,23 @@ function card(state, match, lang, now) {
   const goals = started(match) ? score(match, state.events) : null;
   const side = (key, other) => {
     const id = match[`${key}Id`];
+    const club = byId(state.clubs, id);
     const lost = match.status === 'finished' && goals[key] < goals[other] ? ' lost' : '';
-    return `<span class="line${lost}">${badge(byId(state.clubs, id), lang, reds(state, match, id))}`
-      + `<b class="g">${goals ? goals[key] : ''}</b></span>`;
+    return `<span class="team ${key}${lost}">${crest(club)}<span class="name">${h(club?.name[lang] ?? '?')}</span>${reds(state, match, id)}</span>`;
   };
   return `<a class="card match ${h(match.status)}" href="#/match/${h(match.id)}">`
-    + `<span class="when">${timing(match, lang, now)}</span>`
-    + `<span class="teams">${side('home', 'away')}${side('away', 'home')}</span></a>`;
+    + side('home', 'away') + `<span class="mark">${centre(match, goals, lang, now)}</span>` + side('away', 'home') + '</a>';
+}
+
+// Матчи по дням: дата один раз заголовком, а не в каждой строке.
+function byDay(state, matches, lang, now) {
+  let last = '';
+  return matches.map(m => {
+    const { date } = formatKickoff(m.kickoff, lang);
+    const head = date === last ? '' : `<h3 class="day">${h(date)}</h3>`;
+    last = date;
+    return head + card(state, m, lang, now);
+  }).join('');
 }
 
 const ICON_PATHS = {
@@ -91,22 +102,27 @@ function plural(n, lang) {
   return t(n % 10 === 1 ? 'dayOne' : n % 10 >= 2 && n % 10 <= 4 ? 'dayFew' : 'dayMany', lang);
 }
 
-// Отсчёт до ближайшего тура; в нём показываем матч избранного клуба.
+// Места прошлого сезона; новички лиги в конце.
+const rank = id => { const i = TABLE_2026.findIndex(r => r[0] === id); return i < 0 ? TABLE_2026.length : i; };
+
+// Афиша: матч избранного клуба, а без него самый сильный матч ближайшего тура.
 function countdown(state, lang, now, favorites) {
   if (state.matches.some(m => m.status === 'live')) return '';
   const next = sortForList(state.matches.filter(m => m.status === 'scheduled' && day(m.kickoff) >= day(now)))[0];
   if (!next) return '';
   const left = day(next.kickoff) - day(now);
   if (!left) return '';
-  const mine = state.matches.find(m => m.round === next.round && m.status === 'scheduled'
-    && (favorites.includes(m.homeId) || favorites.includes(m.awayId)));
-  const side = id => `<span>${crest(byId(state.clubs, id), 'lg')}${h(byId(state.clubs, id)?.name[lang] ?? '?')}</span>`;
-  const duel = mine
-    ? `<a class="duel" href="#/match/${h(mine.id)}">${side(mine.homeId)}<b>—</b>${side(mine.awayId)}</a>`
-    : `<a class="pick" href="#/clubs">${t('pickClub', lang)}</a>`;
+  const round = state.matches.filter(m => m.round === next.round && m.status === 'scheduled');
+  const mine = round.find(m => favorites.includes(m.homeId) || favorites.includes(m.awayId));
+  const main = mine ?? [...round].sort((x, y) => rank(x.homeId) + rank(x.awayId) - rank(y.homeId) - rank(y.awayId))[0];
+  const [home, away] = [main.homeId, main.awayId].map(id => byId(state.clubs, id));
+  const side = club => `<span>${crest(club, 'xl')}<b>${h(club?.name[lang] ?? '?')}</b></span>`;
   const label = `${plural(left, lang)} ${t('before', lang)} ${h(next.round)}`;
-  return `<section class="countdown"><p><b>${left}</b><span>${lang === 'kz' ? `${t('round', lang)} ${h(next.round)} ${t('before', lang)} ${plural(left, lang)}` : label}</span>`
-    + `<small>${t('from', lang).replace('{date}', h(formatKickoff(next.kickoff, lang).date))}</small></p>${duel}</section>`;
+  return `<section class="countdown" style="--home:${color(home?.color)};--away:${color(away?.color)}">`
+    + `<a class="duel" href="#/match/${h(main.id)}">${side(home)}<i>–</i>${side(away)}</a>`
+    + `<p><b>${left}</b><span>${lang === 'kz' ? `${t('round', lang)} ${h(next.round)} ${t('before', lang)} ${plural(left, lang)}` : label}</span>`
+    + `<small>${t('from', lang).replace('{date}', h(formatKickoff(next.kickoff, lang).date))}</small></p>`
+    + (mine ? '' : `<a class="pick" href="#/clubs">${t('pickClub', lang)}</a>`) + '</section>';
 }
 
 // Крупное табло на странице матча.
@@ -135,7 +151,7 @@ const KINDS = { live: m => m.status === 'live', results: m => m.status === 'fini
   upcoming: m => m.status === 'scheduled' || m.status === 'postponed' };
 
 const tiles = (clubs, lang, favorites = []) => '<div class="grid">' + clubs.map(c =>
-  `<a class="tile" href="#/club/${h(c.id)}">${crest(c, 'lg')}<span>${h(c.name[lang])}</span>`
+  `<a class="tile" href="#/club/${h(c.id)}" style="--c:${color(c.color)}">${crest(c, 'lg')}<span>${h(c.name[lang])}</span>`
   + (favorites.includes(c.id) ? '<em class="star">★</em>' : '') + '</a>').join('') + '</div>';
 
 function miniTable(state, lang) {
@@ -168,7 +184,7 @@ export function matchesView(state, lang, now, filter = 'all', favorites = []) {
     list = list.filter(m => next.includes(m.round));
   }
   if (!list.length) return `<div class="feed">${menu}${empty(lang)}</div>${miniTable(state, lang)}`;
-  const cards = matches => matches.map(m => card(state, m, lang, now)).join('');
+  const cards = matches => byDay(state, matches, lang, now);
   const block = (title, matches, cls = '') => matches.length
     ? `<section class="block"><h2${cls}>${title}</h2>${cards(matches)}</section>` : '';
   const mine = list.filter(m => favorites.includes(m.homeId) || favorites.includes(m.awayId));
@@ -177,7 +193,7 @@ export function matchesView(state, lang, now, filter = 'all', favorites = []) {
   const rest = list.filter(m => m.status !== 'live');
   const rounds = [...new Set(rest.map(m => m.round))].sort((a, b) => kind === 'results' ? b - a : a - b);
   return '<div class="feed">' + (filter === 'all' ? countdown(state, lang, now, favorites) : '') + menu + picker + block(`★ ${t('myMatches', lang)}`, mine) + block('LIVE', live, ' class="live"')
-    + rounds.map(r => block(`${t('round', lang)} ${h(r)}`, rest.filter(m => m.round === r))).join('')
+    + rounds.map(r => picker && rounds.length === 1 ? `<section class="block">${cards(rest)}</section>` : block(`${t('round', lang)} ${h(r)}`, rest.filter(m => m.round === r))).join('')
     + `</div>${miniTable(state, lang)}`;
 }
 
@@ -274,7 +290,7 @@ export function clubView(state, id, lang, now = new Date(), favorites = []) {
     + `${fact(t('season26', lang), last < 0 ? t('firstLeague', lang) : `${t('place', lang)} <b>${last + 1}</b>, ${t('points', lang)} <b>${TABLE_2026[last][7]}</b>`)}</div>`;
   const mine = sortForList(state.matches.filter(m => m.homeId === id || m.awayId === id));
   const games = mine.map(m => card(state, m, lang, now)).join('');
-  return `<div class="clubhead" style="--home:${color(club.color)}">${crest(club, 'xl')}<h2>${h(club.name[lang])}</h2></div>`
+  return `<div class="clubhead" style="--home:${color(club.color)};--ink:${ink(color(club.color))}"><span class="mark-bg" aria-hidden="true">${crest(club, 'xl')}</span>${crest(club, 'xl')}<h2>${h(club.name[lang])}</h2></div>`
     + `<button class="fav" data-fav="${h(id)}" aria-pressed="${on}">${on ? '★' : '☆'} ${t(on ? 'favorited' : 'favorite', lang)}</button>`
     + facts + summary + `<h3>${t('squad', lang)}</h3>`
     + (squad ? `${squad}<p class="note">${t('squadNote', lang)}</p>` : empty(lang))
