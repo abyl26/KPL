@@ -1,33 +1,65 @@
-// Составы на поле: хозяева сверху, гости снизу, вратари у своих ворот.
+// Составы на поле: хозяева и гости у своих ворот; на широком экране поле лежит горизонтально.
 import { PLAYERS } from './squads.js';
 import { crest, escapeHtml as h } from './views.js';
+import { t } from './i18n.js';
 
 const hex = c => /^#[0-9a-f]{6}$/i.test(c ?? '') ? c : '#888888';
 const dark = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return r * .299 + g * .587 + b * .114 > 150; };
+const surname = p => p.name.split(' ').at(-1);
 
-function team(state, clubId, lang, meta, away) {
-  const lineup = state.lineups?.find(l => l.clubId === clubId.club && l.matchId === clubId.match);
-  if (!lineup) return { html: '', head: '' };
-  const list = lineup.players.map(id => state.players.find(p => p.id === id)).filter(Boolean);
+// Линии от защиты к атаке: по выбранной расстановке, а без неё по позициям игроков.
+function arrange(list, formation, meta) {
   const pos = p => meta[p.id]?.[0];
   const keeper = list.find(p => pos(p) === 'GK') ?? list[0];
-  const field = list.filter(p => p !== keeper);
-  // Игрок без позиции (добавлен вручную) стоит в полузащите.
-  const lines = [field.filter(p => pos(p) === 'DF' || pos(p) === 'GK'),
-    field.filter(p => !['DF', 'FW', 'GK'].includes(pos(p))), field.filter(p => pos(p) === 'FW')].filter(l => l.length);
-  const club = state.clubs.find(c => c.id === clubId.club);
+  // Игрок без позиции (добавлен вручную) считается полузащитником.
+  const rank = p => ({ GK: 0, DF: 0, FW: 2 })[pos(p)] ?? 1;
+  const field = list.filter(p => p !== keeper).sort((a, b) => rank(a) - rank(b) || (a.number || 999) - (b.number || 999));
+  const sizes = formation ? formation.split('-').map(Number) : [0, 1, 2].map(r => field.filter(p => rank(p) === r).length).filter(Boolean);
+  let from = 0;
+  return { keeper, sizes, lines: sizes.map(n => field.slice(from, from += n)).filter(l => l.length) };
+}
+
+// Значки у игрока: голы, карточки и минута замены.
+function marks(events, id) {
+  const mine = events.filter(e => e.playerId === id);
+  const balls = mine.filter(e => e.type === 'goal' || e.type === 'penalty').length;
+  const off = mine.find(e => e.type === 'sub');
+  return (balls ? `<em class="ball">⚽${balls > 1 ? balls : ''}</em>` : '')
+    + (mine.some(e => e.type === 'own_goal') ? '<em class="ball own">⚽</em>' : '')
+    + (mine.some(e => e.type === 'red') ? '<em class="rc"></em>' : mine.some(e => e.type === 'yellow') ? '<em class="yc"></em>' : '')
+    + (off ? `<em class="out">${h(`${off.minute}'`)}</em>` : '');
+}
+
+function team(state, match, clubId, lang, meta, away) {
+  const lineup = state.lineups?.find(l => l.clubId === clubId && l.matchId === match.id);
+  if (!lineup) return { html: '', head: '' };
+  const list = lineup.players.map(id => state.players.find(p => p.id === id)).filter(Boolean);
+  const { keeper, sizes, lines } = arrange(list, lineup.formation, meta);
+  const events = state.events.filter(e => e.matchId === match.id && e.clubId === clubId);
+  const club = state.clubs.find(c => c.id === clubId);
   const colour = hex(club?.color);
   let n = 0;
-  const dot = p => `<div class="dot" style="--n:${n++}"><b>${p.number || ''}</b><span>${h(p.name.split(' ').at(-1))}</span></div>`;
+  const dot = p => `<div class="dot" style="--n:${n++}"><b>${p.number || h(surname(p)[0])}</b>${marks(events, p.id)}<span>${h(surname(p))}</span></div>`;
   const rows = [[keeper], ...lines].map(line => `<div class="line">${line.map(dot).join('')}</div>`);
   return {
-    head: `<p class="pitch-team">${crest(club)}<span>${h(club?.name[lang])}</span><small>${lines.map(l => l.length).join('-')}</small></p>`,
+    head: `<p class="pitch-team${away ? ' away' : ''}">${crest(club)}<span>${h(club?.name[lang])}</span><small>${sizes.join('-')}</small></p>`,
     html: `<div class="half" style="--kit:${colour};--kit-ink:${dark(colour) ? '#10202f' : '#ffffff'}">${(away ? rows.reverse() : rows).join('')}</div>`,
   };
 }
 
+// Вышедшие на замену: кто вместо кого и на какой минуте.
+function substitutes(state, match, lang) {
+  const list = state.events.filter(e => e.matchId === match.id && e.type === 'sub').sort((a, b) => a.minute - b.minute);
+  if (!list.length) return '';
+  const player = id => state.players.find(p => p.id === id);
+  const row = e => `<li class="${e.clubId === match.homeId ? 'home' : 'away'}"><span class="who">${h(player(e.playerInId)?.name ?? '')}`
+    + `<small>⇄ ${h(player(e.playerId)?.name ?? '')} ${h(`${e.minute}'`)}</small></span></li>`;
+  return `<h3>${t('subs', lang)}</h3><ul class="subs">${list.map(row).join('')}</ul>`;
+}
+
 export function pitch(state, match, lang, meta = PLAYERS) {
-  const [home, away] = [match.homeId, match.awayId].map((club, i) => team(state, { club, match: match.id }, lang, meta, i === 1));
+  const [home, away] = [match.homeId, match.awayId].map((club, i) => team(state, match, club, lang, meta, i === 1));
   if (!home.html && !away.html) return '';
-  return home.head + `<div class="pitch">${home.html}${away.html}</div>` + away.head;
+  return `<div class="pitch-heads">${home.head}${away.head}</div><div class="pitch">${home.html}${away.html}</div>`
+    + substitutes(state, match, lang);
 }

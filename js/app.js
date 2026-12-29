@@ -48,7 +48,7 @@ async function refresh(only) {
 }
 
 function render() {
-  const [, page = 'matches', id = null] = location.hash.split('/');
+  const [, page = 'matches', id = null, tab] = location.hash.split('/');
   $('demo').textContent = failed ? t('offline', lang) : stale ? t('updating', lang) : SUPABASE_URL ? '' : t('demo', lang);
   $('demo').hidden = !$('demo').textContent;
   $('tabs').innerHTML = views.tabsView(page, lang);
@@ -61,7 +61,7 @@ function render() {
   const pages = {
     matches: () => views.matchesView(state, lang, now, id ?? 'all', favorites),
     table: () => views.tableView(state, lang, id),
-    match: () => views.matchView(state, id, lang, now),
+    match: () => views.matchView(state, id, lang, now, tab),
     clubs: () => views.clubsView(state, lang, favorites),
     club: () => views.clubView(state, id, lang, now, favorites),
     news: () => views.newsView(state, lang),
@@ -93,7 +93,11 @@ $('app').addEventListener('click', e => {
   localStorage.setItem('kpl-fav', JSON.stringify(favorites));
   render();
 });
-addEventListener('hashchange', () => { scrollTo(0, 0); render(); });
+addEventListener('hashchange', e => {
+  const match = url => url.split('#/match/')[1]?.split('/')[0];
+  if (!match(e.newURL) || match(e.newURL) !== match(e.oldURL)) scrollTo(0, 0);
+  render();
+});
 setInterval(render, 15000);
 // Запасное полное обновление; в скрытой вкладке не качаем.
 setInterval(() => { if (!document.hidden) refresh(); }, 300000);

@@ -1,6 +1,7 @@
 import { escapeHtml as h, safeUrl } from './views.js';
 import { liveMinute, formatKickoff } from './time.js';
 import { score } from './domain.js';
+import { STATS, FORMATIONS } from './stats.js';
 
 function need(value, label) {
   const text = String(value ?? '').trim();
@@ -34,10 +35,13 @@ const readers = {
   },
   event(v) {
     const sub = v.type === 'sub';
+    // У гола второе поле хранит автора передачи.
+    const assist = v.type === 'goal' ? v.playerInId || null : null;
+    if (assist && assist === v.playerId) throw new Error('Ассист: это тот же игрок, что забил');
     return { type: 'addEvent', payload: {
       id: v.id || id(), createdAt: new Date().toISOString(), matchId: need(v.matchId, 'Матч'), type: need(v.type, 'Событие'),
       clubId: need(v.clubId, 'Клуб'), playerId: v.playerId || null,
-      playerInId: sub ? need(v.playerInId, 'Кто выходит') : null, minute: number(v.minute, 'Минута', 1, 130) } };
+      playerInId: sub ? need(v.playerInId, 'Кто выходит') : assist, minute: number(v.minute, 'Минута', 1, 130) } };
   },
   match(v) {
     const date = new Date(`${need(v.kickoff, 'Дата и время')}:00+05:00`);
@@ -51,7 +55,18 @@ const readers = {
     // Пустой выбор убирает состав с сайта.
     if (!players.length) return { type: 'removeLineup', payload: { id: `${matchId}:${clubId}` } };
     if (players.length !== 11 || new Set(players).size !== 11) throw new Error(`Состав: отметь ровно 11 игроков (сейчас ${players.length})`);
-    return { type: 'saveLineup', payload: { id: `${matchId}:${clubId}`, matchId, clubId, players } };
+    if (v.formation && !FORMATIONS.includes(v.formation)) throw new Error('Расстановка: выбери из списка');
+    return { type: 'saveLineup', payload: { id: `${matchId}:${clubId}`, matchId, clubId, players, formation: v.formation || null } };
+  },
+  stats(v) {
+    const matchId = need(v.matchId, 'Матч');
+    const stats = {};
+    if (v.possession) { const home = number(v.possession, 'Владение', 0, 100); stats.possession = [home, 100 - home]; }
+    for (const key of STATS) {
+      const pair = [v[`${key}_h`], v[`${key}_a`]];
+      if (pair.some(x => x !== undefined && x !== '')) stats[key] = pair.map(x => number(x || 0, 'Статистика', 0, 999));
+    }
+    return { type: 'saveStats', payload: { matchId, stats } };
   },
   player(v) {
     return { type: 'savePlayer', payload: {
@@ -81,13 +96,25 @@ const stateName = m => (m.status === 'live' ? PERIODS[m.period] : STATUSES[m.sta
 
 function lineupForm(state, match, clubId, name) {
   const chosen = state.lineups?.find(l => l.id === `${match.id}:${clubId}`)?.players ?? [];
+  const formation = state.lineups?.find(l => l.id === `${match.id}:${clubId}`)?.formation ?? '';
   const squad = state.players.filter(p => p.clubId === clubId).sort((a, b) => (a.number || 999) - (b.number || 999));
   const ticks = squad.map(p => `<label class="tick"><input type="checkbox" name="players" value="${h(p.id)}"${chosen.includes(p.id) ? ' checked' : ''}>`
     + `<span>${p.number || ''}</span>${h(p.name)}</label>`).join('');
   const key = `${match.id}:${clubId}`;
   return `<details data-section="lineup-${h(clubId)}"><summary><h2>Состав: ${h(name)}</h2></summary><form data-kind="lineup" data-key="${h(key)}">`
     + `<input type="hidden" name="matchId" value="${h(match.id)}"><input type="hidden" name="clubId" value="${h(clubId)}">`
+    + field('Расстановка', `<select name="formation">${option('', 'По позициям игроков', formation)}${FORMATIONS.map(f => option(f, f, formation)).join('')}</select>`)
     + `<p class="count">Отмечено: <b>${chosen.length}</b> из 11</p>${ticks}<button class="primary">Сохранить состав</button></form></details>`;
+}
+
+const STAT_NAMES = { shots: 'Удары', onTarget: 'Удары в створ', corners: 'Угловые', fouls: 'Фолы', offsides: 'Офсайды' };
+function statsForm(match) {
+  const value = (key, i) => match.stats?.[key]?.[i] ?? '';
+  return `<details data-section="stats"><summary><h2>Статистика матча</h2></summary><form data-kind="stats" data-key="${h(match.id)}">`
+    + `<input type="hidden" name="matchId" value="${h(match.id)}">`
+    + field('Владение мячом у хозяев, %', input('possession', 'number', value('possession', 0)))
+    + STATS.map(k => `<div class="pair"><span>${STAT_NAMES[k]}</span>${input(`${k}_h`, 'number', value(k, 0))}${input(`${k}_a`, 'number', value(k, 1))}</div>`).join('')
+    + '<button class="primary">Сохранить статистику</button></form></details>';
 }
 
 export function adminView(state, ui, now) {
@@ -129,11 +156,12 @@ export function adminView(state, ui, now) {
       + `<form data-kind="event"><input type="hidden" name="matchId" value="${h(match.id)}">`
       + field('Клуб игрока', `<select name="clubId" id="pick-club">${[match.homeId, match.awayId].map(c => option(c, clubName(c), clubId)).join('')}</select>`)
       + field('Игрок (при замене: кто уходит)', `<select name="playerId">${players}</select>`)
-      + field('Кто выходит (только замена)', `<select name="playerInId">${players}</select>`)
+      + field('Замена: кто выходит. Гол: ассист', `<select name="playerInId">${players}</select>`)
       + field('Минута', input('minute', 'number', minute))
       + `<div class="buttons">${EVENTS.map(([k, label]) => `<button name="type" value="${k}" class="${k === 'goal' ? 'primary' : ''}">${label}</button>`).join('')}</div></form>`
       + events
-      + [match.homeId, match.awayId].map(cid => lineupForm(state, match, cid, clubName(cid))).join('');
+      + [match.homeId, match.awayId].map(cid => lineupForm(state, match, cid, clubName(cid))).join('')
+      + statsForm(match);
   }
 
   const list = (items, type, label) => items.map(x =>

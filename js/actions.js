@@ -39,6 +39,10 @@ const handlers = {
   removeMatch: (state, { id }) =>
     ({ ...state, matches: remove(state.matches, id), events: state.events.filter(e => e.matchId !== id),
       lineups: (state.lineups ?? []).filter(l => l.matchId !== id) }),
+  saveStats(state, { matchId, stats }) {
+    findMatch(state, matchId);
+    return patchMatch(state, matchId, { stats });
+  },
   saveLineup(state, lineup) {
     const match = findMatch(state, lineup.matchId);
     if (![match.homeId, match.awayId].includes(lineup.clubId)) throw new Error('Этот клуб не играет в матче');
