@@ -1,10 +1,6 @@
 import { applyAction } from './actions.js';
+import { TABLES, PAGE, rename, toSite } from './rows.js';
 
-const TABLES = ['clubs', 'players', 'matches', 'events', 'news', 'transfers'];
-const PAGE = 1000; // предел Supabase на один запрос
-
-const rename = (row, fn) => Object.fromEntries(Object.entries(row).map(([k, v]) => [fn(k), v]));
-const toSite = row => rename(row, k => k.replace(/_(\w)/g, (_, c) => c.toUpperCase()));
 const toDb = row => rename(row, k => k.replace(/[A-Z]/g, c => `_${c.toLowerCase()}`));
 const check = ({ error }) => { if (error) throw new Error(error.message); };
 

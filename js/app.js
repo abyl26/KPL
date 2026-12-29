@@ -1,13 +1,19 @@
-import { openStore } from './store.js';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import { createRestStore } from './store-rest.js';
+import { readCache, writeCache } from './cache.js';
 import { t } from './i18n.js';
 import * as views from './views.js';
 import { newGoals, goalView, createGoalShow } from './goals.js';
 
-const { store, client } = await openStore();
+// Демо-режим без базы нужен только при разработке, поэтому подгружается по требованию.
+const store = SUPABASE_URL ? createRestStore(SUPABASE_URL, SUPABASE_KEY)
+  : (await (await import('./store.js')).openStore()).store;
 const $ = id => document.getElementById(id);
 let lang = localStorage.getItem('kpl-lang') === 'kz' ? 'kz' : 'ru';
 let shown = '';
-let state = null;
+// Сначала показываем то, что видели в прошлый раз, и тут же обновляем.
+let state = SUPABASE_URL ? readCache(localStorage) : null;
+let stale = state !== null;
 let failed = false;
 let favorites = [];
 try { favorites = JSON.parse(localStorage.getItem('kpl-fav')) ?? []; } catch { /* повреждённое значение */ }
@@ -28,8 +34,12 @@ function showPreview() {
 
 // При сбое связи остаются последние загруженные данные и видна пометка.
 async function refresh(only) {
-  const before = state;
-  try { state = await store.load(only); failed = false; }
+  // Старые данные из памяти не сравниваем: прошедший гол не должен «случиться» снова.
+  const before = stale ? null : state;
+  try {
+    state = await store.load(only); failed = false; stale = false;
+    if (SUPABASE_URL) writeCache(localStorage, state);
+  }
   catch { failed = true; }
   render();
   for (const goal of newGoals(before, state ?? { events: [], matches: [] }, Date.now())) celebrate(goalView(state, goal, lang));
@@ -38,7 +48,7 @@ async function refresh(only) {
 
 function render() {
   const [, page = 'matches', id = null] = location.hash.split('/');
-  $('demo').textContent = failed ? t('offline', lang) : client ? '' : t('demo', lang);
+  $('demo').textContent = failed ? t('offline', lang) : stale ? t('updating', lang) : SUPABASE_URL ? '' : t('demo', lang);
   $('demo').hidden = !$('demo').textContent;
   $('tabs').innerHTML = views.tabsView(page, lang);
   if (!state) {
@@ -77,9 +87,9 @@ $('app').addEventListener('click', e => {
   render();
 });
 addEventListener('hashchange', () => { scrollTo(0, 0); render(); });
-store.subscribe(table => refresh(table ? [table] : undefined));
 setInterval(render, 15000);
 // Запасное полное обновление; в скрытой вкладке не качаем.
 setInterval(() => { if (!document.hidden) refresh(); }, 300000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-refresh();
+render();
+refresh().then(() => store.subscribe(table => refresh(table ? [table] : undefined)));
