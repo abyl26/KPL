@@ -46,6 +46,8 @@ h3 + .match, .match + .match { margin-top:0; }
 .tile { display:flex; flex-direction:column; align-items:center; gap:10px; background:var(--card); border-radius:14px; padding:16px 6px 12px; text-align:center; position:relative; font-weight:600; font-size:14px; }
 .tile .star { position:absolute; top:6px; right:9px; }
 .side { display:none; }
+.rounds { display:grid; grid-template-columns:48px 1fr 48px; align-items:center; text-align:center; background:var(--card); border-radius:12px; margin-bottom:10px; }
+.rounds a { font-size:24px; padding:6px 0; color:var(--accent); }
 .side ol { list-style:none; margin:0; padding:0; }
 .side a { display:grid; grid-template-columns:24px 1fr auto; gap:8px; align-items:center; padding:7px 14px; border-top:1px solid var(--line); font-size:14px; }
 small { color:var(--dim); }

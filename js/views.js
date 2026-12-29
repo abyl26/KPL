@@ -41,7 +41,9 @@ function badge(club, lang, marks = '') {
 function timing(match, lang, now) {
   const kickoff = formatKickoff(match.kickoff, lang);
   if (match.status === 'postponed') return `<b>—</b><small>${t('postponed', lang)}</small>`;
-  if (match.status === 'scheduled') return `<b>${kickoff.time}</b><small>${h(kickoff.date)}</small>`;
+  // Полночь означает, что точное время ещё не объявлено.
+  if (match.status === 'scheduled') return kickoff.time === '00:00'
+    ? `<b>${h(kickoff.date)}</b>` : `<b>${kickoff.time}</b><small>${h(kickoff.date)}</small>`;
   const minute = liveMinute(match, now);
   if (match.status === 'finished') return `<b>${h(kickoff.date)}</b><small>${t('finished', lang)}</small>`;
   return `<b class="live">${minute.kind === 'half' ? t('half', lang) : h(minute.text)}</b>`;
@@ -78,7 +80,7 @@ function hero(state, match, lang, now) {
     : match.status === 'postponed' ? t('postponed', lang) : h(kickoff.date);
   return `<div class="hero ${h(match.status)}" style="--home:${color(home?.color)};--away:${color(away?.color)}">`
     + `<small class="round">${t('round', lang)} ${h(match.round)}</small>` + team(home)
-    + `<span class="mid"><b class="score">${goals ? `${goals.home} : ${goals.away}` : kickoff.time}</b><small>${note}</small></span>`
+    + `<span class="mid"><b class="score">${goals ? `${goals.home} : ${goals.away}` : kickoff.time === '00:00' ? '—' : kickoff.time}</b><small>${note}</small></span>`
     + team(away) + '</div>';
 }
 
@@ -108,6 +110,22 @@ export function matchesView(state, lang, now, filter = 'all', favorites = []) {
   const menu = chips([['#/matches', t('all', lang), kind === 'all'], ['#/matches/live', t('liveNow', lang), kind === 'live'],
     ['#/matches/results', t('results', lang), kind === 'results'], ['#/matches/upcoming', t('upcoming', lang), kind === 'upcoming']]);
   let list = sortForList(state.matches).filter(KINDS[kind] ?? (() => true));
+  // В длинном сезоне показываем по одному туру, иначе это сотни строк.
+  const all = [...new Set(state.matches.map(m => m.round))].sort((a, b) => a - b);
+  let picker = '';
+  if (all.length > 2 && kind === 'all') {
+    const open = state.matches.filter(m => m.status === 'scheduled').map(m => m.round);
+    const asked = Number(/^r(\d+)$/.exec(filter)?.[1]);
+    const round = all.includes(asked) ? asked : open.length ? Math.min(...open) : all.at(-1);
+    list = list.filter(m => m.round === round || (!all.includes(asked) && m.status === 'live'));
+    const i = all.indexOf(round);
+    const step = (j, sign) => all[j] === undefined ? '<span></span>' : `<a href="#/matches/r${all[j]}">${sign}</a>`;
+    picker = `<nav class="rounds">${step(i - 1, '‹')}<b>${t('round', lang)} ${round} / ${all.at(-1)}</b>${step(i + 1, '›')}</nav>`;
+  }
+  if (all.length > 2 && kind === 'upcoming') {
+    const next = [...new Set(list.map(m => m.round))].sort((a, b) => a - b).slice(0, 2);
+    list = list.filter(m => next.includes(m.round));
+  }
   if (!list.length) return `<div class="feed">${menu}${empty(lang)}</div>${miniTable(state, lang)}`;
   const cards = matches => matches.map(m => card(state, m, lang, now)).join('');
   const block = (title, matches, cls = '') => matches.length
@@ -117,7 +135,7 @@ export function matchesView(state, lang, now, filter = 'all', favorites = []) {
   const live = list.filter(m => m.status === 'live');
   const rest = list.filter(m => m.status !== 'live');
   const rounds = [...new Set(rest.map(m => m.round))].sort((a, b) => kind === 'results' ? b - a : a - b);
-  return '<div class="feed">' + menu + block(`★ ${t('myMatches', lang)}`, mine) + block('LIVE', live, ' class="live"')
+  return '<div class="feed">' + menu + picker + block(`★ ${t('myMatches', lang)}`, mine) + block('LIVE', live, ' class="live"')
     + rounds.map(r => block(`${t('round', lang)} ${h(r)}`, rest.filter(m => m.round === r))).join('')
     + `</div>${miniTable(state, lang)}`;
 }
