@@ -4,6 +4,7 @@ import { readCache, writeCache } from './cache.js';
 import { t } from './i18n.js';
 import * as views from './views.js';
 import { newGoals, goalView, createGoalShow } from './goals.js';
+import { demoState } from './demo.js';
 
 // Демо-режим без базы нужен только при разработке, поэтому подгружается по требованию.
 const store = SUPABASE_URL ? createRestStore(SUPABASE_URL, SUPABASE_KEY)
@@ -21,6 +22,14 @@ try { favorites = JSON.parse(localStorage.getItem('kpl-fav')) ?? []; } catch { /
 if (!Array.isArray(favorites)) favorites = [];
 
 const celebrate = createGoalShow($('goal'));
+// Адрес с ?demo показывает пример сезона с выдуманными результатами.
+const sample = new URLSearchParams(location.search).has('demo');
+let sampled = null, sampledFrom = null;
+function visible() {
+  if (!sample || !state) return state;
+  if (sampledFrom !== state) [sampled, sampledFrom] = [demoState(state), state];
+  return sampled;
+}
 // Адрес с ?goal показывает пример анимации, в базу ничего не пишется.
 let preview = new URLSearchParams(location.search).has('goal');
 
@@ -49,7 +58,7 @@ async function refresh(only) {
 
 function render() {
   const [, page = 'matches', id = null, tab] = location.hash.split('/');
-  $('demo').textContent = failed ? t('offline', lang) : stale ? t('updating', lang) : SUPABASE_URL ? '' : t('demo', lang);
+  $('demo').textContent = failed ? t('offline', lang) : stale ? t('updating', lang) : sample ? t('sample', lang) : SUPABASE_URL ? '' : t('demo', lang);
   $('demo').hidden = !$('demo').textContent;
   $('tabs').innerHTML = views.tabsView(page, lang);
   if (!state) {
@@ -58,14 +67,15 @@ function render() {
     return;
   }
   const now = new Date();
+  const data = visible();
   const pages = {
-    matches: () => views.matchesView(state, lang, now, id ?? 'all', favorites),
-    table: () => views.tableView(state, lang, id),
-    match: () => views.matchView(state, id, lang, now, tab),
-    clubs: () => views.clubsView(state, lang, favorites),
-    club: () => views.clubView(state, id, lang, now, favorites),
-    news: () => views.newsView(state, lang),
-    transfers: () => views.transfersView(state, id, lang),
+    matches: () => views.matchesView(data, lang, now, id ?? 'all', favorites),
+    table: () => views.tableView(data, lang, id),
+    match: () => views.matchView(data, id, lang, now, tab),
+    clubs: () => views.clubsView(data, lang, favorites),
+    club: () => views.clubView(data, id, lang, now, favorites),
+    news: () => views.newsView(data, lang),
+    transfers: () => views.transfersView(data, id, lang),
   };
   const html = (pages[page] ?? pages.matches)();
   $('app').dataset.page = Object.hasOwn(pages, page) ? page : 'matches';

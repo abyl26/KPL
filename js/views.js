@@ -4,7 +4,7 @@ import { t } from './i18n.js';
 import { CRESTS } from './crests.js';
 import { pitch } from './pitch.js';
 import { STATS } from './stats.js';
-import { photo, card as portrait } from './photos.js';
+import { photo } from './photos.js';
 import { CLUB_INFO, TABLE_2026, SCORERS_2026, ASSISTS_2026 } from './info.js';
 import { PLAYERS, COACHES } from './squads.js';
 
@@ -114,7 +114,7 @@ function newcomers(state, lang) {
   const cards = [...state.transfers].sort((a, b) => b.date.localeCompare(a.date)).flatMap(x => {
     const club = state.clubs.find(c => c.name.ru === x.to || c.name.kz === x.to);
     const player = club && state.players.find(p => p.clubId === club.id && p.name === x.playerName);
-    const src = player && portrait(player.id);
+    const src = player && photo(player.id);
     return src ? [`<a href="#/club/${h(club.id)}" style="--kit:${color(club.color)}"><img src="${src}" alt="" loading="lazy">`
       + `<b>${h(player.name)}</b><small>${crest(club)} ${h(club.name[lang])}</small></a>`] : [];
   }).slice(0, 14);
@@ -127,8 +127,20 @@ function headlines(state, lang) {
     + list.map(n => `<a href="#/news"><b>${h(n.title)}</b><small>${h(formatKickoff(n.publishedAt, lang).date)}</small></a>`).join('') + '</section>' : '';
 }
 
+// Идущий матч крупно: эмблемы, счёт и минута.
+function onAir(state, match, lang, now) {
+  const [home, away] = [match.homeId, match.awayId].map(id => byId(state.clubs, id));
+  const side = club => `<span>${crest(club, 'xl')}<b>${h(club?.name[lang] ?? '?')}</b></span>`;
+  const goals = score(match, state.events);
+  const minute = liveMinute(match, now);
+  return `<section class="countdown onair" style="--home:${color(home?.color)};--away:${color(away?.color)}">`
+    + `<a class="duel" href="#/match/${h(match.id)}">${side(home)}<i class="now">${goals.home} : ${goals.away}</i>${side(away)}</a>`
+    + `<p><em>${minute.kind === 'half' ? t('half', lang) : h(minute.text)}</em></p></section>`;
+}
+
 function countdown(state, lang, now, favorites) {
-  if (state.matches.some(m => m.status === 'live')) return '';
+  const live = sortForList(state.matches.filter(m => m.status === 'live'));
+  if (live.length) return onAir(state, live.find(m => favorites.includes(m.homeId) || favorites.includes(m.awayId)) ?? live[0], lang, now);
   const next = sortForList(state.matches.filter(m => m.status === 'scheduled' && day(m.kickoff) >= day(now)))[0];
   if (!next) return '';
   const left = day(next.kickoff) - day(now);
@@ -332,13 +344,13 @@ export function clubView(state, id, lang, now = new Date(), favorites = []) {
   const own = state.players.filter(p => p.clubId === id);
   const person = p => {
     const age = PLAYERS[p.id]?.[1];
-    const src = portrait(p.id);
-    return `<li>${src ? `<img src="${src}" alt="" loading="lazy">` : '<i></i>'}<b class="num">${p.number || ''}</b>`
-      + `<span>${h(p.name)}</span>${age ? `<small>${age}</small>` : ''}</li>`;
+    const src = photo(p.id);
+    return `<li>${src ? `<img class="face" src="${src}" alt="" loading="lazy" width="44" height="44">` : '<i class="face none"></i>'}`
+      + `<b class="num">${p.number || ''}</b><span>${h(p.name)}</span>${age ? `<small>${age}</small>` : ''}</li>`;
   };
   const group = (pos, title) => {
     const list = own.filter(p => (PLAYERS[p.id]?.[0] ?? 'other') === pos).sort((x, y) => (x.number || 999) - (y.number || 999));
-    return list.length ? `<section class="block squad"><h2>${title}</h2><ul class="cards" style="--kit:${color(club.color)}">${list.map(person).join('')}</ul></section>` : '';
+    return list.length ? `<section class="block squad"><h2>${title}</h2><ul class="roster">${list.map(person).join('')}</ul></section>` : '';
   };
   const squad = group('GK', t('gk', lang)) + group('DF', t('df', lang)) + group('MF', t('mf', lang)) + group('FW', t('fw', lang)) + group('other', t('squad', lang));
   const info = CLUB_INFO[id];
