@@ -11,6 +11,7 @@ const store = SUPABASE_URL ? createRestStore(SUPABASE_URL, SUPABASE_KEY)
 const $ = id => document.getElementById(id);
 let lang = localStorage.getItem('kpl-lang') === 'kz' ? 'kz' : 'ru';
 let shown = '';
+let shownHash = null;
 // Сначала показываем то, что видели в прошлый раз, и тут же обновляем.
 let state = SUPABASE_URL ? readCache(localStorage) : null;
 let stale = state !== null;
@@ -69,7 +70,13 @@ function render() {
   const html = (pages[page] ?? pages.matches)();
   $('app').dataset.page = Object.hasOwn(pages, page) ? page : 'matches';
   // Не перерисовываем без изменений, чтобы страница не дёргалась.
-  if (html !== shown) { $('app').innerHTML = html; shown = html; }
+  if (html !== shown) {
+    // Появление по очереди только при открытии страницы, а не при каждом обновлении счёта.
+    $('app').classList.toggle('enter', location.hash !== shownHash);
+    shownHash = location.hash;
+    $('app').innerHTML = html;
+    shown = html;
+  }
   document.documentElement.lang = lang === 'kz' ? 'kk' : 'ru';
   $('lang').textContent = lang === 'ru' ? 'ҚАЗ' : 'РУС';
 }

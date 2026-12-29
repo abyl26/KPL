@@ -32,10 +32,20 @@ const handlers = {
       && state.events.some(e => e.matchId === match.id)) {
       throw new Error('Нельзя менять клубы: в матче уже есть события');
     }
-    return { ...state, matches: upsert(state.matches, match) };
+    const clubs = [match.homeId, match.awayId];
+    const lineups = (state.lineups ?? []).filter(l => l.matchId !== match.id || clubs.includes(l.clubId));
+    return { ...state, matches: upsert(state.matches, match), lineups };
   },
   removeMatch: (state, { id }) =>
-    ({ ...state, matches: remove(state.matches, id), events: state.events.filter(e => e.matchId !== id) }),
+    ({ ...state, matches: remove(state.matches, id), events: state.events.filter(e => e.matchId !== id),
+      lineups: (state.lineups ?? []).filter(l => l.matchId !== id) }),
+  saveLineup(state, lineup) {
+    const match = findMatch(state, lineup.matchId);
+    if (![match.homeId, match.awayId].includes(lineup.clubId)) throw new Error('Этот клуб не играет в матче');
+    if (lineup.players.some(id => state.players.find(p => p.id === id)?.clubId !== lineup.clubId)) throw new Error('Игрок из другого клуба');
+    return { ...state, lineups: upsert(state.lineups ?? [], lineup) };
+  },
+  removeLineup: (state, { id }) => ({ ...state, lineups: remove(state.lineups ?? [], id) }),
   setPeriod(state, { matchId, period, at }) {
     if (!ALLOWED[period]?.(findMatch(state, matchId))) throw new Error('Сейчас так переключить матч нельзя');
     return patchMatch(state, matchId, { status: 'live', period, periodStartedAt: at });
@@ -62,7 +72,9 @@ const handlers = {
     return { ...state, events: [...state.events, event] };
   },
   removeEvent: (state, { id }) => ({ ...state, events: remove(state.events, id) }),
-  removePlayer: (state, { id }) => ({ ...state, players: remove(state.players, id), events: state.events.map(e =>
+  removePlayer: (state, { id }) => ({ ...state, players: remove(state.players, id),
+    lineups: (state.lineups ?? []).map(l => l.players.includes(id) ? { ...l, players: l.players.filter(x => x !== id) } : l)
+      .filter(l => l.players.length), events: state.events.map(e =>
     e.playerId !== id && e.playerInId !== id ? e
       : { ...e, playerId: e.playerId === id ? null : e.playerId, playerInId: e.playerInId === id ? null : e.playerInId }) }),
   savePlayer: (state, p) => ({ ...state, players: upsert(state.players, p) }),

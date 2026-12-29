@@ -23,6 +23,7 @@ export const seed = {
     match('m3', 2, '2027-03-13T13:00:00Z', 'aktobe', 'astana', 'scheduled'),
     match('m4', 2, '2027-03-14T11:00:00Z', 'ordabasy', 'kairat', 'scheduled'),
   ],
+  lineups: [],
   events: [
     goal('e1', 'm1', 'kairat', 'kairat-3', 14),
     goal('e2', 'm1', 'aktobe', 'aktobe-4', 40),

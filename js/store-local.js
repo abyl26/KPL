@@ -2,7 +2,7 @@ import { applyAction } from './actions.js';
 import { seed } from './seed.js';
 
 const KEY = 'kpl-state-v1';
-const PARTS = ['clubs', 'players', 'matches', 'events', 'news', 'transfers'];
+const PARTS = ['clubs', 'players', 'matches', 'events', 'news', 'transfers', 'lineups'];
 
 export function createLocalStore(storage) {
   const listeners = new Set();

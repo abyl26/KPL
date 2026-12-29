@@ -2,6 +2,7 @@ import { score, standings, form, scorers, headToHead } from './domain.js';
 import { formatKickoff, liveMinute, sortForList } from './time.js';
 import { t } from './i18n.js';
 import { CRESTS } from './crests.js';
+import { pitch } from './pitch.js';
 import { CLUB_INFO, TABLE_2026, SCORERS_2026, ASSISTS_2026 } from './info.js';
 import { PLAYERS, COACHES } from './squads.js';
 
@@ -258,7 +259,7 @@ export function matchView(state, id, lang, now) {
     `<li>${badge(byId(state.clubs, cid), lang)} ${formDots(state, cid, lang)}</li>`).join('');
   const info = CLUB_INFO[match.homeId];
   const venue = info?.stadium ? `<p class="venue">${h(info.stadium)}, ${h(info.city[lang])}</p>` : '';
-  return hero(state, match, lang, now) + venue + (rows ? `<ul class="events">${rows}</ul>` : empty(lang))
+  return hero(state, match, lang, now) + venue + pitch(state, match, lang) + (rows ? `<ul class="events">${rows}</ul>` : empty(lang))
     + `<h3>${t('form', lang)}</h3><ul class="forms">${forms}</ul>`
     + (meetings ? `<h3>${t('h2h', lang)}</h3>${meetings}` : '');
 }

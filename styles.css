@@ -83,6 +83,26 @@ h2.live, small.live { color:var(--live); }
 .hero.live small:last-child, .hero.live .mid small { color:var(--live); font-weight:600; }
 .venue { text-align:center; color:var(--dim); margin:8px 0 16px; font-size:13px; }
 
+/* Составы на поле */
+.pitch { border:2px solid rgba(255,255,255,.35); border-radius:6px; overflow:hidden; margin:6px 0;
+  background:repeating-linear-gradient(180deg, #14603a 0 48px, #176b41 48px 96px); }
+.half { display:flex; flex-direction:column; justify-content:space-around; gap:14px; padding:14px 4px; min-height:300px; }
+.half + .half { border-top:2px solid rgba(255,255,255,.35); }
+.line { display:flex; justify-content:space-around; align-items:flex-start; }
+.pitch .line { gap:4px; }
+.dot { display:flex; flex-direction:column; align-items:center; gap:4px; flex:1 1 0; min-width:0; max-width:96px; }
+.dot b { display:grid; place-items:center; width:34px; height:34px; border-radius:50%; background:var(--kit); color:var(--kit-ink); font:900 19px/1 var(--display); box-shadow:0 2px 6px rgba(0,0,0,.35); }
+.dot span { max-width:100%; font-size:11px; line-height:1.2; text-align:center; overflow-wrap:anywhere; text-shadow:0 1px 3px rgba(0,0,0,.8); }
+.pitch-team { display:flex; align-items:center; gap:8px; margin:14px 0 0; font:900 22px/1 var(--display); }
+.pitch-team small { margin-left:auto; font:500 13px/1 'Golos Text',sans-serif; }
+.tick { display:flex; align-items:center; gap:12px; padding:9px 0; border-bottom:1px solid var(--line); color:var(--text); font-size:15px; }
+.tick input { width:22px; height:22px; accent-color:var(--sky); }
+.tick span { width:26px; color:var(--dim); text-align:right; }
+
+#app.enter .dot { animation:dot-in .3s cubic-bezier(.23,1,.32,1) both; animation-delay:calc(var(--n) * 55ms); }
+@keyframes dot-in { from { opacity:0; transform:scale(.5); } }
+@media (prefers-reduced-motion:reduce) { #app.enter .dot { animation:none; } }
+
 /* Клуб */
 .clubhead { position:relative; overflow:hidden; display:flex; align-items:center; gap:16px; margin:-14px -16px 12px; padding:30px 16px; background:var(--home); color:var(--ink); }
 .clubhead h2 { position:relative; margin:0; font-size:clamp(46px,13vw,72px); line-height:.9; overflow-wrap:anywhere; min-width:0; }

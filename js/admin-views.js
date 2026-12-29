@@ -45,6 +45,14 @@ const readers = {
       id: v.id || id(), round: number(v.round, 'Тур', 1, 60), kickoff: date.toISOString(),
       homeId: need(v.homeId, 'Хозяева'), awayId: need(v.awayId, 'Гости'), status: v.status || 'scheduled' } };
   },
+  lineup(v) {
+    const matchId = need(v.matchId, 'Матч'), clubId = need(v.clubId, 'Клуб');
+    const players = [...(v.players ?? [])];
+    // Пустой выбор убирает состав с сайта.
+    if (!players.length) return { type: 'removeLineup', payload: { id: `${matchId}:${clubId}` } };
+    if (players.length !== 11 || new Set(players).size !== 11) throw new Error(`Состав: отметь ровно 11 игроков (сейчас ${players.length})`);
+    return { type: 'saveLineup', payload: { id: `${matchId}:${clubId}`, matchId, clubId, players } };
+  },
   player(v) {
     return { type: 'savePlayer', payload: {
       id: v.id || id(), clubId: need(v.clubId, 'Клуб'), number: number(v.number, 'Номер', 1, 99), name: need(v.name, 'Фамилия') } };
@@ -70,6 +78,17 @@ const EVENTS = [['goal', '⚽ Гол'], ['penalty', 'Пенальти'], ['own_g
 const PERIODS = { first: '1-й тайм', half: 'перерыв', second: '2-й тайм' };
 const STATUSES = { scheduled: 'не начат', finished: 'окончен', postponed: 'перенесён' };
 const stateName = m => (m.status === 'live' ? PERIODS[m.period] : STATUSES[m.status]) ?? '';
+
+function lineupForm(state, match, clubId, name) {
+  const chosen = state.lineups?.find(l => l.id === `${match.id}:${clubId}`)?.players ?? [];
+  const squad = state.players.filter(p => p.clubId === clubId).sort((a, b) => (a.number || 999) - (b.number || 999));
+  const ticks = squad.map(p => `<label class="tick"><input type="checkbox" name="players" value="${h(p.id)}"${chosen.includes(p.id) ? ' checked' : ''}>`
+    + `<span>${p.number || ''}</span>${h(p.name)}</label>`).join('');
+  const key = `${match.id}:${clubId}`;
+  return `<details data-section="lineup-${h(clubId)}"><summary><h2>Состав: ${h(name)}</h2></summary><form data-kind="lineup" data-key="${h(key)}">`
+    + `<input type="hidden" name="matchId" value="${h(match.id)}"><input type="hidden" name="clubId" value="${h(clubId)}">`
+    + `<p class="count">Отмечено: <b>${chosen.length}</b> из 11</p>${ticks}<button class="primary">Сохранить состав</button></form></details>`;
+}
 
 export function adminView(state, ui, now) {
   const clubName = cid => state.clubs.find(c => c.id === cid)?.name.ru ?? '?';
@@ -113,7 +132,8 @@ export function adminView(state, ui, now) {
       + field('Кто выходит (только замена)', `<select name="playerInId">${players}</select>`)
       + field('Минута', input('minute', 'number', minute))
       + `<div class="buttons">${EVENTS.map(([k, label]) => `<button name="type" value="${k}" class="${k === 'goal' ? 'primary' : ''}">${label}</button>`).join('')}</div></form>`
-      + events;
+      + events
+      + [match.homeId, match.awayId].map(cid => lineupForm(state, match, cid, clubName(cid))).join('');
   }
 
   const list = (items, type, label) => items.map(x =>

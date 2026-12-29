@@ -16,12 +16,12 @@ let busy = false;
 let draftId = crypto.randomUUID();
 
 const fields = () => [...app.querySelectorAll('form[data-kind] [name]:not([type=hidden]):not(button)')];
-const keyOf = el => `${el.form.dataset.kind}.${el.name}`;
+const keyOf = el => [el.form.dataset.kind, el.form.dataset.key, el.name, el.type === 'checkbox' ? el.value : ''].join('.');
 
 // Перерисовка из уже загруженных данных; набранное в формах сохраняется, кроме отправленной и reset.
 function draw(reset = []) {
   const typed = new Map(fields().filter(el => el.dataset.touched && !reset.includes(el.form.dataset.kind))
-    .map(el => [keyOf(el), el.multiple ? [...el.selectedOptions].map(o => o.value) : el.value]));
+    .map(el => [keyOf(el), el.type === 'checkbox' ? el.checked : el.multiple ? [...el.selectedOptions].map(o => o.value) : el.value]));
   // Открытые разделы остаются открытыми.
   const open = [...app.querySelectorAll('details[open]')].map(d => d.dataset.section);
   app.innerHTML = adminView(state, ui, new Date());
@@ -29,11 +29,15 @@ function draw(reset = []) {
   for (const el of fields()) {
     if (!typed.has(keyOf(el))) continue;
     const value = typed.get(keyOf(el));
-    if (el.multiple) [...el.options].forEach(o => { o.selected = value.includes(o.value); });
+    if (el.type === 'checkbox') el.checked = value;
+    else if (el.multiple) [...el.options].forEach(o => { o.selected = value.includes(o.value); });
     else el.value = value;
     el.dataset.touched = '1';
   }
+  app.querySelectorAll('form[data-kind=lineup]').forEach(count);
 }
+
+const count = form => { form.querySelector('.count b').textContent = form.querySelectorAll('[name=players]:checked').length; };
 
 async function load() {
   if (client && !(await client.auth.getSession()).data.session) { app.innerHTML = loginForm; return; }
@@ -80,14 +84,15 @@ app.addEventListener('submit', async e => {
   }
   const kind = form.dataset.kind;
   const data = new FormData(form, e.submitter);
-  const values = { id: draftId, ...Object.fromEntries(data), clubIds: data.getAll('clubIds') };
+  const values = { id: draftId, ...Object.fromEntries(data), clubIds: data.getAll('clubIds'), players: data.getAll('players') };
   if (kind === 'event' && guard.blocked(values.type, Date.now())) {
     message.textContent = 'Повторное нажатие пропущено. Если это второе событие, нажми ещё раз через пару секунд.';
     return;
   }
   ui.open = kind;
   const edited = { match: 'editMatchId', player: 'editPlayerId' }[kind];
-  const saved = await send(() => readForm(kind, values), [kind]);
+  // Отметки состава не сбрасываем: у второй команды они могут быть ещё не сохранены.
+  const saved = await send(() => readForm(kind, values), kind === 'lineup' ? [] : [kind]);
   if (!saved) return;
   if (kind === 'event') guard.saved(values.type, Date.now());
   if (edited && ui[edited]) { ui[edited] = null; draw([kind]); }
@@ -106,7 +111,10 @@ app.addEventListener('click', e => {
   if (b.dataset.remove) run('Удалить?', b.dataset.remove, { id: b.dataset.id });
 });
 
-app.addEventListener('input', e => { e.target.dataset.touched = '1'; });
+app.addEventListener('input', e => {
+  e.target.dataset.touched = '1';
+  if (e.target.name === 'players') count(e.target.form);
+});
 
 const PICKERS = { 'pick-match': 'matchId', 'pick-club': 'clubId', 'edit-match': 'editMatchId', 'edit-player': 'editPlayerId' };
 app.addEventListener('change', e => {
