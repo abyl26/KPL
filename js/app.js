@@ -1,6 +1,7 @@
 import { openStore } from './store.js';
 import { t } from './i18n.js';
 import * as views from './views.js';
+import { newGoals, goalView, createGoalShow } from './goals.js';
 
 const { store, client } = await openStore();
 const $ = id => document.getElementById(id);
@@ -12,11 +13,27 @@ let favorites = [];
 try { favorites = JSON.parse(localStorage.getItem('kpl-fav')) ?? []; } catch { /* повреждённое значение */ }
 if (!Array.isArray(favorites)) favorites = [];
 
+const celebrate = createGoalShow($('goal'));
+// Адрес с ?goal показывает пример анимации, в базу ничего не пишется.
+let preview = new URLSearchParams(location.search).has('goal');
+
+function showPreview() {
+  const [home, away] = ['kairat', 'aktobe'];
+  if (!preview || !state?.clubs.some(c => c.id === home)) return;
+  preview = false;
+  celebrate(goalView({ ...state, players: [{ id: 'demo', name: t('example', lang) }] },
+    { event: { type: 'goal', playerId: 'demo', minute: 23 }, match: { homeId: home, awayId: away },
+      before: { home: 0, away: 0 }, after: { home: 1, away: 0 }, scorerId: home }, lang));
+}
+
 // При сбое связи остаются последние загруженные данные и видна пометка.
 async function refresh(only) {
+  const before = state;
   try { state = await store.load(only); failed = false; }
   catch { failed = true; }
   render();
+  for (const goal of newGoals(before, state ?? { events: [], matches: [] }, Date.now())) celebrate(goalView(state, goal, lang));
+  showPreview();
 }
 
 function render() {
