@@ -1,95 +1,106 @@
-/* Страница клуба. Основа общая, а рисунок, форма карточек, край шапки и фон у каждого клуба свои.
-   --card: форма карточек, --edge: нижний край шапки. */
-.clubpage { --card:none; --edge:none; --r:10px; }
-.clubhead { min-height:430px; align-items:flex-end; padding:20px 16px 42px; border:0 !important; background:var(--deep) !important; clip-path:var(--edge); }
-.clubhead .scene { position:absolute; inset:0; z-index:-3; width:100%; height:100%; }
-.clubhead::after { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(0deg, var(--deep) 4%, color-mix(in srgb,var(--deep) 78%,transparent) 26%, transparent 56%); }
-.clubhead .stars { position:absolute; inset:0; z-index:-2; }
-.stars img { position:absolute; bottom:104px; width:250px; height:250px; object-fit:contain; -webkit-mask:linear-gradient(#000 72%,transparent 98%); mask:linear-gradient(#000 72%,transparent 98%); }
-.stars img:nth-child(1) { left:50%; translate:-50% 0; z-index:2; }
-.stars img:nth-child(2) { left:-34px; width:196px; height:196px; z-index:1; }
-.stars img:nth-child(3) { right:-34px; width:196px; height:196px; z-index:1; }
-.clubhead > .crest.xl { width:84px; height:84px; }
-.clubhead h2 { font-size:clamp(50px,15.5vw,84px); }
-.clubhead .fav { position:absolute; right:14px; top:14px; }
+/* Страница клуба: настоящий снимок на всю ширину, крупное имя, дальше история кадрами.
+   Цвета берутся из themes.js, порядок разделов и слова из clubart.js. */
+body { overflow-x:clip; }
+.clubpage { --gut:16px; }
+.clubhead[class*=" p-"] { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-end; flex-wrap:nowrap; gap:20px; min-height:min(640px,86svh);
+  width:100vw; margin:-14px calc(50% - 50vw) 18px; padding:90px max(var(--gut),calc(50vw - 504px)) 18px; border:0; border-radius:0; background:var(--deep); }
+.clubhead .backdrop { position:absolute; inset:0 0 auto; z-index:-2; width:100%; height:78%; object-fit:cover; animation:settle 1.4s cubic-bezier(.16,1,.3,1) both; }
+.clubhead::after { content:''; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(0deg, var(--deep) 24%, color-mix(in srgb,var(--deep) 82%,transparent) 40%, color-mix(in srgb,var(--deep) 18%,transparent) 66%, transparent 80%, rgba(4,10,16,.5)); }
+@keyframes settle { from { transform:scale(1.07); } }
+.lockup { display:flex; flex-direction:column; align-items:flex-start; gap:12px; }
+.lockup .crest.xl { width:88px; height:88px; filter:drop-shadow(0 6px 18px rgba(0,0,0,.55)); }
+.clubhead .lockup .title { flex:none; }
+.clubhead .lockup h2 { font-size:clamp(54px,18.4vw,104px); line-height:.82; text-transform:uppercase; letter-spacing:-.01em; text-shadow:0 2px 24px rgba(0,0,0,.45); overflow-wrap:normal; }
+.clubhead .lockup p { margin:8px 0 0; font-size:17px; color:rgba(255,255,255,.78); text-shadow:none; }
+.clubhead .lockup .motto { margin-top:12px; color:var(--accent-club); font:900 italic 27px/1.05 var(--display); }
+.keys { display:flex; border-top:1px solid rgba(255,255,255,.2); }
+.keys div { flex:1 1 0; min-width:0; padding:12px 10px 0 0; }
+.keys b { display:block; font:900 38px/1 var(--display); font-variant-numeric:tabular-nums; color:#fff; }
+.keys small { display:block; margin-top:3px; font-size:14px; line-height:1.2; color:rgba(255,255,255,.72); }
+.clubhead > .credit { position:absolute; left:max(var(--gut),calc(50vw - 504px)); top:22px; margin:0; text-shadow:0 1px 6px #000; }
+.clubhead .fav { position:absolute; right:max(var(--gut),calc(50vw - 504px)); top:14px; }
+[data-look=center] .lockup { align-items:center; text-align:center; }
+[data-look=center] .keys { text-align:center; } [data-look=center] .keys div { padding:12px 5px 0; }
 
-[data-look=left] .stars img:nth-child(1) { left:auto; right:-26px; translate:none; width:310px; height:310px; bottom:84px; }
-[data-look=left] .stars img:nth-child(2), [data-look=left] .stars img:nth-child(3) { display:none; }
-.clubhead[data-look=left] { align-content:space-between; flex-direction:column; align-items:flex-start; justify-content:flex-end; flex-wrap:nowrap; gap:8px; }
-[data-look=left] .title { flex:none !important; }
-[data-look=left] > .crest.xl { position:absolute !important; left:16px; top:18px; width:96px; height:96px; }
+.clubpage > .story { margin:18px 0 26px; padding:0; border:0; background:none; font-size:20px; line-height:1.5; max-width:60ch; text-wrap:pretty; }
+.clubpage h3 { margin:40px 0 14px; font-size:36px; }
+.sign { display:flex; align-items:center; gap:12px; }
+.sign svg { flex:none; width:28px; height:28px; color:var(--accent-club); }
 
-.clubhead[data-look=center] { flex-direction:column; flex-wrap:nowrap; align-items:center; justify-content:flex-end; gap:6px; text-align:center; }
-[data-look=center] .title { flex:none !important; }
-[data-look=center] .stars img:nth-child(1) { display:none; }
-[data-look=center] .stars img:nth-child(2) { left:-20px; width:220px; height:220px; bottom:96px; }
-[data-look=center] .stars img:nth-child(3) { right:-20px; width:220px; height:220px; bottom:96px; }
-[data-look=center] > .crest.xl { width:128px; height:128px; }
+/* Бирюзовая эмблема «Астаны» теряется на трибунах, поэтому стоит на белом круге. */
+[data-club=astana] .crest.xl, .tile .crest[src*=astana], .countdown .crest[src*=astana], .hero .crest[src*=astana] { padding:10px; border-radius:50%; background:#fff; }
 
-.clubpage > .story { margin:8px 0 18px; padding:0; background:none; border:0; }
-.story b { display:block; font:900 italic clamp(32px,9vw,54px)/.95 var(--display); color:var(--accent-club); text-transform:uppercase; text-wrap:balance; }
-.story p { margin:10px 0 0; max-width:62ch; font-size:17px; line-height:1.5; }
-.sign { display:flex; align-items:center; gap:10px; margin:30px 0 12px; font-size:30px; }
-.sign svg { flex:none; width:30px; height:30px; color:var(--accent-club); }
+/* Кадры истории */
+.clubpage .moments { grid-template-columns:1fr; gap:6px; margin-inline:calc(var(--gut) * -1); }
+.clubpage .moments figure, .clubpage .arena { min-height:0; aspect-ratio:4/5; max-height:520px; border-radius:0; background:var(--deep); }
+.clubpage .moments figure:nth-child(n), .clubpage .moments figure:only-child { min-height:0; }
+.clubpage .moments figcaption, .clubpage .arena figcaption { padding:90px var(--gut) 14px; background:linear-gradient(0deg, rgba(3,9,15,.92), rgba(3,9,15,.6) 45%, transparent); }
+.clubpage .moments b { font-size:84px; line-height:.8; color:#fff; }
+.clubpage .moments p { font-size:19px; margin-top:12px; }
+.timeline { list-style:none; margin:6px 0 0; padding:0; }
+.timeline li { display:grid; grid-template-columns:92px 1fr; gap:14px; align-items:baseline; padding:16px 0; border-bottom:1px solid var(--line); }
+.timeline b { font:900 italic 42px/1 var(--display); color:var(--accent-club); }
+.timeline p { margin:0; font-size:18px; }
+.clubpage .arena { margin-inline:calc(var(--gut) * -1); aspect-ratio:4/3; } .clubpage .arena b { font-size:46px; }
+.clubpage .arena.plain { aspect-ratio:auto; } .clubpage .arena.plain figcaption { padding-top:22px; background:none; }
 
-/* Лица и состав */
-.clubpage .faces { grid-template-columns:repeat(3,1fr); }
-.clubpage :is(.faces a, .roster li a) { clip-path:var(--card); border-radius:var(--r); background:linear-gradient(180deg, var(--main), var(--deep)); }
+.gallery { display:flex; gap:6px; margin-inline:calc(var(--gut) * -1); padding-inline:var(--gut); overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding:var(--gut); scrollbar-width:none; }
+.gallery figure { position:relative; flex:0 0 86%; margin:0; aspect-ratio:3/2; scroll-snap-align:start; overflow:hidden; }
+.gallery img { display:block; width:100%; height:100%; object-fit:cover; }
+.gallery .credit { position:absolute; left:0; bottom:0; margin:0; padding:3px 9px; background:rgba(3,9,15,.66); }
+
+/* Трофеи: число и годы, без плашек */
+.clubpage .trophies { gap:0; }
+.clubpage .trophies > div { grid-template-columns:auto auto 1fr; gap:4px 16px; padding:20px 0; border-radius:0; background:none; border-top:1px solid var(--line); }
+.trophies > div svg { width:54px; }
+.trophies > div b { font-size:92px; }
+.trophies > div strong { color:var(--text); font:900 27px/1 var(--display); }
+.trophies ul { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:2px 16px; margin:8px 0 0; padding:0; list-style:none; font:700 24px/1.25 var(--display); font-variant-numeric:tabular-nums; }
+
+/* Игроки */
+.clubpage :is(.faces a,.roster li a) { border-radius:6px; background:linear-gradient(180deg, var(--main), var(--deep)); }
 .clubpage .roster .face { background:none; }
-.clubpage .faces img { margin:22px 0 24px; }
-.clubpage :is(.trophies > div, .moments figure, .arena) { border-radius:var(--r); }
-.clubpage .trophies > div { background:linear-gradient(100deg, color-mix(in srgb,var(--main) 55%,var(--deep)), var(--deep)); }
+.clubpage .faces { gap:6px; } .clubpage .faces img { margin:20px 0 22px; }
 
-/* 1. Гранёные: Кайрат (ромб), Шахтёр (сколотый уголь), Актобе (звёздные срезы) */
-[data-club=kairat] { --card:polygon(50% 0,100% 16%,100% 84%,50% 100%,0 84%,0 16%); --edge:polygon(0 0,100% 0,100% 93%,50% 100%,0 93%); --r:0; }
-[data-club=kairat] .faces b { left:0; right:0; top:14px; text-align:center; } [data-club=kairat] .faces span { padding-bottom:26px; } [data-club=kairat] .faces img { margin:34px 0 34px; }
-[data-club=kairat] .roster li a { clip-path:none; }
-[data-club=shakhter] { --card:polygon(0 8%,14% 0,62% 4%,100% 0,97% 40%,100% 92%,84% 100%,30% 96%,0 100%,4% 55%); --edge:polygon(0 0,100% 0,100% 95%,88% 98%,74% 94%,58% 99%,44% 95%,27% 100%,12% 95%,0 98%); --r:0; }
-[data-club=shakhter] .moments figure { clip-path:polygon(0 3%,20% 0,70% 2%,100% 0,99% 60%,100% 97%,72% 100%,25% 98%,0 100%); }
-[data-club=aktobe] { --card:polygon(14% 0,100% 0,100% 86%,86% 100%,0 100%,0 14%); --edge:polygon(0 0,100% 0,100% 90%,0 100%); --r:0; }
-[data-club=aktobe] .trophies > div { background:#fff; color:#c8102e; } [data-club=aktobe] .trophies span { color:#2a070d; } [data-club=aktobe] .trophies small { color:#5d2a32; }
+/* Плитки клубов */
+.grid { grid-template-columns:1fr 1fr; gap:6px; }
+.tile { isolation:isolate; overflow:hidden; justify-content:flex-end; align-items:flex-start; gap:8px; aspect-ratio:4/5; padding:12px; border:0; background:var(--c); text-align:left; text-transform:uppercase; font:900 italic 30px/.9 var(--display); }
+.tile > img:first-child { position:absolute; inset:0; z-index:-2; width:100%; height:100%; object-fit:cover; transition:transform .5s cubic-bezier(.16,1,.3,1); }
+.tile::after { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(0deg, rgba(3,9,15,.92), color-mix(in srgb,var(--c) 34%,transparent) 62%, transparent); }
+.tile .crest.lg { width:50px; height:50px; filter:drop-shadow(0 3px 8px rgba(0,0,0,.6)); }
 
-/* 2. Волны и свет: Астана, Иртыш, Каспий */
-[data-club=astana] { --r:26px; --edge:ellipse(130% 100% at 50% 0); }
-[data-club=astana] .faces a { border-radius:26px 26px 90px 90px; }
-[data-club=irtysh] { --r:0 34px 0 34px; --edge:ellipse(120% 100% at 30% 0); }
-[data-club=irtysh] .trophies > div { background:#fff; color:#1c46c8; } [data-club=irtysh] .trophies span { color:#07154a; } [data-club=irtysh] .trophies small { color:#3b4a80; }
-[data-club=kaspiy] { --r:4px; --edge:polygon(0 0,100% 0,100% 100%,0 91%); --card:polygon(0 0,100% 0,100% 94%,0 100%); }
-[data-club=kaspiy] .moments { border-left:4px solid var(--accent-club); padding-left:16px; }
+/* Афиша: снимки двух клубов встык */
+.countdown, .hero { isolation:isolate; padding-top:44px; background:var(--bg); }
+.split { position:absolute; inset:0; z-index:-1; display:block !important; }
+.split > * { position:absolute; inset:0 auto 0 0; width:56%; height:100%; object-fit:cover; background:var(--home); clip-path:polygon(0 0,100% 0,80% 100%,0 100%); }
+.split > * + * { left:auto; right:0; background:var(--away); clip-path:polygon(20% 0,100% 0,100% 100%,0 100%); }
+.split::after { content:''; position:absolute; inset:0; background:linear-gradient(0deg, var(--bg) 2%, rgba(8,20,32,.62) 45%, rgba(8,20,32,.5)), linear-gradient(100deg, color-mix(in srgb,var(--home) 45%,transparent) 40%, transparent 52%, color-mix(in srgb,var(--away) 45%,transparent) 62%); }
 
-/* 3. Горы: Алтай, Улытау, Окжетпес */
-[data-club=altai] { --r:2px; --edge:polygon(0 0,100% 0,100% 96%,82% 91%,64% 98%,46% 92%,30% 100%,14% 93%,0 98%); --card:polygon(0 9%,50% 0,100% 9%,100% 100%,0 100%); }
-[data-club=ulytau] { --r:0; --edge:polygon(0 0,100% 0,100% 92%,75% 100%,50% 92%,25% 100%,0 92%); --card:polygon(12% 0,88% 0,100% 9%,100% 100%,0 100%,0 9%); }
-[data-club=ulytau] :is(.faces a,.roster li a) { background:linear-gradient(180deg,#c9682e,#0b1b3d 88%); }
-[data-club=okzhetpes] { --r:14px; --edge:polygon(0 0,100% 0,100% 88%,58% 100%,0 95%); --card:polygon(0 0,86% 0,100% 12%,100% 100%,0 100%); }
-
-/* 4. Земля и огонь: Тобол, Кызылжар, Атырау */
-[data-club=tobol] { --r:999px 999px 8px 8px; }
-[data-club=tobol] .faces b { left:0; right:0; text-align:center; top:10px; } [data-club=tobol] .faces img { margin-top:36px; }
-[data-club=tobol] :is(.trophies > div,.moments figure,.arena,.roster li a) { border-radius:8px; }
-[data-club=tobol] .trophies > div { background:var(--accent-club); color:#0a5c28; } [data-club=tobol] .trophies span { color:#052a14; } [data-club=tobol] .trophies small { color:#2d4d1c; }
-[data-club=kyzylzhar] { --r:0; --edge:polygon(0 0,100% 0,100% 97%,78% 97%,78% 92%,52% 92%,52% 100%,22% 100%,22% 95%,0 95%); --card:polygon(0 0,100% 0,100% 90%,70% 90%,70% 100%,0 100%); }
-[data-club=kyzylzhar] :is(.faces a,.roster li a) { background:radial-gradient(90% 70% at 50% 75%,#ff4a2c,#a30f17 52%,#150405); }
-[data-club=kyzylzhar] .roster li a { clip-path:none; }
-[data-club=atyrau] { --r:60px 60px 60px 8px; }
-[data-club=atyrau] :is(.moments figure,.arena,.roster li a) { border-radius:32px 32px 32px 4px; }
-
-/* 5. Слово и степь: Елимай, Ордабасы, Туран, Женис */
-[data-club=elimai] { --r:3px; }
-[data-club=elimai] .moments figure { background:#fff7e2; } [data-club=elimai] .moments :is(p,b) { color:#04452f; opacity:1; }
-[data-club=elimai] .moments figure { box-shadow:inset 0 0 0 8px #fff7e2, inset 0 0 0 10px #c79a45; padding:14px; }
-[data-club=elimai] .faces a { box-shadow:inset 0 0 0 3px #e3b96a; }
-[data-club=ordabasy] { --r:50% 50% 10px 10px / 34% 34% 10px 10px; --edge:ellipse(115% 100% at 50% 0); }
-[data-club=ordabasy] :is(.trophies > div,.moments figure,.arena,.roster li a) { border-radius:10px; }
-[data-club=ordabasy] .faces b { left:0; right:0; text-align:center; top:9px; } [data-club=ordabasy] .faces img { margin-top:34px; }
-[data-club=ordabasy] .trophies .titles { background:linear-gradient(100deg,#d81f33,#7c0c1b); }
-[data-club=turan] { --card:polygon(50% 0,72% 6%,90% 17%,100% 32%,100% 100%,0 100%,0 32%,10% 17%,28% 6%); --r:0; }
-[data-club=turan] .roster li a { min-height:158px; padding-top:84px; } [data-club=turan] .roster li a > span { border:0; } [data-club=turan] .roster .num { left:0; right:0; top:26px; text-align:center; font-size:52px; color:var(--accent-club); }
-[data-club=turan] .roster .face.none { display:none; }
-[data-club=zhenis] { --r:0; --edge:polygon(0 0,100% 0,100% 100%,0 100%); }
-[data-club=zhenis] .clubhead { border-bottom:12px solid var(--main) !important; }
-[data-club=zhenis] :is(.faces a,.roster li a) { background:repeating-linear-gradient(90deg,#ffd21f 0 25%,#14110a 25% 50%); }
-[data-club=zhenis] .trophies > div { background:var(--main); color:#14110a; } [data-club=zhenis] .trophies :is(span,small) { color:#14110a; }
+@media (min-width:800px) {
+  .clubpage { --gut:0px; }
+  .clubhead[class*=" p-"] { min-height:min(760px,88vh); padding-bottom:26px; margin-top:-14px; gap:30px; }
+  .clubhead .backdrop { height:100%; }
+  .clubhead::after { background:linear-gradient(0deg, var(--deep) 3%, color-mix(in srgb,var(--deep) 80%,transparent) 28%, transparent 66%, rgba(4,10,16,.45)), linear-gradient(90deg, color-mix(in srgb,var(--deep) 62%,transparent), transparent 62%); }
+  .lockup { flex-direction:row; align-items:flex-end; gap:28px; } .lockup .crest.xl { width:170px; height:170px; }
+  .clubhead .lockup h2 { font-size:clamp(110px,13vw,176px); } .clubhead .lockup .motto { font-size:38px; } .clubhead .lockup p { font-size:19px; }
+  [data-look=center] .lockup { flex-direction:column; align-items:center; gap:14px; } [data-look=center] .lockup .crest.xl { width:140px; height:140px; }
+  .keys b { font-size:60px; } .keys small { font-size:16px; } .keys div { padding-top:16px; }
+  .clubpage > .story { font-size:25px; margin:28px 0 40px; } .clubpage h3 { font-size:50px; margin:60px 0 20px; } .sign svg { width:38px; height:38px; }
+  .clubpage .moments { grid-template-columns:1fr 1fr; gap:10px; }
+  .clubpage .moments figure { aspect-ratio:4/3; max-height:none; }
+  .clubpage .moments figure:is(:only-child,:nth-child(odd):last-child) { grid-column:1 / -1; aspect-ratio:2/1; }
+  .clubpage .moments figcaption, .clubpage .arena figcaption { padding:90px 24px 18px; } .clubpage .moments b { font-size:84px; } .clubpage .moments figure:is(:only-child,:nth-child(odd):last-child) b { font-size:120px; }
+  .clubpage .arena { aspect-ratio:21/9; } .clubpage .arena b { font-size:64px; }
+  .timeline li { grid-template-columns:150px 1fr; padding:22px 0; } .timeline b { font-size:64px; } .timeline p { font-size:21px; }
+  .gallery { gap:10px; overflow:visible; } .gallery figure { flex:1 1 0; }
+  .clubpage .trophies { gap:0 48px; } .trophies > div b { font-size:120px; } .trophies > div strong { font-size:34px; } .trophies ul { font-size:29px; }
+  .clubpage .faces { grid-template-columns:repeat(6,1fr); }
+  .grid { grid-template-columns:repeat(4,1fr); gap:10px; } .tile { padding:18px; font-size:42px; } .tile .crest.lg { width:72px; height:72px; }
+  .tile:hover > img:first-child { transform:scale(1.05); }
+  .countdown, .hero { padding-top:70px; padding-bottom:44px; }
+}
+@media (prefers-reduced-motion:reduce) { .clubhead .backdrop, .tile > img { animation:none; transition:none; } }
 
 /* Расстановка в ТВ-показе: игроки стоят на поле в перспективе */
 .tv-line { background:linear-gradient(180deg, color-mix(in srgb,var(--club) 46%,#04101a), #04101a); }
@@ -106,17 +117,6 @@
 @keyframes tv-man { from { opacity:0; transform:translateY(26px); } }
 
 @media (min-width:800px) {
-  .clubhead { min-height:560px; padding:32px 40px 64px; border-radius:0; }
-  .stars img { width:420px; height:420px; bottom:110px; } .stars img:nth-child(1) { left:62%; }
-  .stars img:nth-child(2) { left:24%; width:330px; height:330px; } .stars img:nth-child(3) { right:-10px; width:330px; height:330px; }
-  .clubhead > .crest.xl { width:148px; height:148px; } .clubhead h2 { font-size:120px; }
-  [data-look=left] .stars img:nth-child(1) { right:40px; width:500px; height:500px; bottom:60px; }
-  [data-look=left] > .crest.xl { left:40px; top:36px; width:170px; height:170px; }
-  [data-look=center] .stars img:nth-child(2) { left:20px; width:380px; height:380px; } [data-look=center] .stars img:nth-child(3) { right:20px; width:380px; height:380px; }
-  [data-look=center] > .crest.xl { width:200px; height:200px; }
-  .clubpage .faces { grid-template-columns:repeat(6,1fr); }
-  .clubpage > .story { margin:20px 0 26px; } .story p { font-size:19px; }
-  .sign { font-size:40px; } .sign svg { width:38px; height:38px; }
   .tv:has(.tv-line) .tv-card { width:min(1080px,94vw); }
   .tv-line { display:grid; grid-template-columns:270px 1fr; }
   .tv-side { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; padding:24px; background:linear-gradient(180deg,var(--club),color-mix(in srgb,var(--club) 55%,#04101a)); color:var(--ink); text-align:center; }
@@ -127,7 +127,6 @@
   .tv-man { flex-basis:140px; } .tv-man img { width:min(116px,12.5vh); height:min(116px,12.5vh); } .tv-man b { font-size:19px; line-height:26px; }
 }
 @media (prefers-reduced-motion:reduce) { .tv-man { animation:none; } }
-[data-club=astana] .clubhead > .crest.xl { padding:14px; border-radius:50%; background:#fff; }
 /* На телефоне номер стоит над плашкой, чтобы длинные фамилии помещались целиком. */
 @media (max-width:799px) {
   .tv-man b { position:relative; overflow:visible; max-width:none; padding:0 5px; clip-path:none; font-size:15px; line-height:20px; white-space:nowrap; }
