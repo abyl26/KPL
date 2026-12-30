@@ -1,0 +1,32 @@
+// Обложки новостей: портрет игрока или стадион на цветах клуба. Чужие пресс-фото не берём.
+import { photo } from './photos.js';
+import { HISTORY } from './history.js';
+import { THEMES, themeStyle } from './themes.js';
+import { crest, escapeHtml as h } from './views.js';
+
+const plain = s => String(s ?? '').toLowerCase().replaceAll('ё', 'е');
+// Основа слова: «Адилетом» и «Адилет», «Астаной» и «Астана» совпадут.
+const stem = word => { const w = plain(word); return w.length > 4 ? w.slice(0, -1) : w; };
+
+export function newsSubject(story, state) {
+  const title = plain(story.title), text = `${title} ${plain(story.body)}`;
+  const words = text.split(/[^\p{L}-]+/u);
+  const has = name => name.split(' ').every(part => words.some(w => w.startsWith(stem(part))));
+  // Нужны и имя, и фамилия: однофамильца на обложку не ставим.
+  const players = state.players.filter(p => p.name.includes(' ') && has(p.name));
+  const player = players.find(p => photo(p.id)) ?? players[0] ?? null;
+  // Клуб ищем в кавычках: «Астана» это команда, а Астана без кавычек может быть городом.
+  const named = source => state.clubs.map(c => [c, Math.min(...[c.name.ru, c.name.kz].map(n => source.indexOf(`«${stem(n)}`)).map(i => i < 0 ? Infinity : i))])
+    .filter(([, i]) => i < Infinity).sort((a, b) => a[1] - b[1])[0]?.[0];
+  const club = named(title) ?? named(text) ?? state.clubs.find(c => c.id === player?.clubId) ?? null;
+  return { player, club };
+}
+
+export function cover(story, state) {
+  const { player, club } = newsSubject(story, state);
+  const face = player && photo(player.id);
+  const ground = !face && club && HISTORY[club.id]?.ground;
+  const art = face ? `<img class="cut" src="${face}" alt="">` : ground ? `<img class="view" src="img/places/${ground}.webp" alt="" loading="lazy">` : '';
+  return `<span class="cover p-${club ? THEMES[club.id]?.pattern ?? 'plain' : 'nation'}" style="${h(club ? themeStyle(club.id) : '')}" aria-hidden="true">`
+    + `${art}${club ? crest(club, face || ground ? 'lg' : 'xl solo') : ''}</span>`;
+}

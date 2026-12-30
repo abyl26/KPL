@@ -1,5 +1,12 @@
-// Пример сезона (адрес с ?demo): выдуманные счёт, голы, составы и статистика. В базу не пишется.
+// Тестовый сезон: выдуманные счёт, голы, составы и статистика. В базу не пишется.
 import { PLAYERS } from './squads.js';
+
+// До первого настоящего матча сайт показывает тестовый сезон; ?real его выключает, ?demo включает всегда.
+export function useSample(search, state) {
+  const params = new URLSearchParams(search);
+  if (!state || params.has('real')) return false;
+  return params.has('demo') || !state.matches.some(m => m.status === 'live' || m.status === 'finished');
+}
 
 const PLAYED = 8;
 const LIVE_MINUTE = 63;

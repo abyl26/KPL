@@ -31,11 +31,15 @@
   <link rel="modulepreload" href="js/profile.js">
   <link rel="modulepreload" href="js/demo.js">
   <link rel="modulepreload" href="js/vote.js">
+  <link rel="modulepreload" href="js/history.js">
+  <link rel="modulepreload" href="js/covers.js">
+  <link rel="modulepreload" href="js/themes.js">
 </head>
 <body>
   <div class="top">
-    <header><a class="logo" href="#/matches">КПЛ <em>Live</em></a><nav id="tabs" class="tabs"></nav><span id="demo" class="demo"></span><a class="find" href="#/search" aria-label="Поиск · Іздеу"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></a><button id="lang" type="button">ҚАЗ</button></header>
+    <header><a class="logo" href="#/matches">КПЛ <em>Live</em></a><nav id="tabs" class="tabs"></nav><a class="find" href="#/search" aria-label="Поиск · Іздеу"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></a><button id="lang" type="button">ҚАЗ</button></header>
   </div>
+  <div id="demo" class="demo" hidden></div>
   <main id="app"><p class="loading" role="status"><i aria-hidden="true"></i>Загрузка · Жүктелуде</p></main>
   <div id="goal" aria-live="assertive"></div>
   <script type="module" src="js/app.js"></script>

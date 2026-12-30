@@ -6,7 +6,7 @@ import * as views from './views.js';
 import { playerView, searchView, searchResults } from './profile.js';
 import { goalView, newMoments, momentView, createGoalShow } from './goals.js';
 import { themed, themeStyle } from './themes.js';
-import { demoState } from './demo.js';
+import { demoState, useSample } from './demo.js';
 import { voteView, createVotes } from './vote.js';
 
 // Демо-режим без базы нужен только при разработке, поэтому подгружается по требованию.
@@ -34,11 +34,9 @@ try { favorites = JSON.parse(localStorage.getItem('kpl-fav')) ?? []; } catch { /
 if (!Array.isArray(favorites)) favorites = [];
 
 const celebrate = createGoalShow($('goal'));
-// Адрес с ?demo показывает пример сезона с выдуманными результатами.
-const sample = new URLSearchParams(location.search).has('demo');
 let sampled = null, sampledFrom = null;
 function visible() {
-  if (!sample || !state) return state;
+  if (!useSample(location.search, state)) return state;
   if (sampledFrom !== state) [sampled, sampledFrom] = [demoState(state), state];
   return sampled;
 }
@@ -91,7 +89,11 @@ async function refresh(only) {
 
 function render() {
   const [, page = 'matches', id = null, tab] = location.hash.split('/');
-  $('demo').textContent = failed ? t('offline', lang) : stale ? t('updating', lang) : sample ? t('sample', lang) : SUPABASE_URL ? '' : t('demo', lang);
+  const sample = useSample(location.search, state);
+  const note = failed ? t('offline', lang) : stale ? t('updating', lang) : sample ? t('sample', lang) : SUPABASE_URL ? '' : t('demo', lang);
+  // Переключатель тестовых результатов; пропадёт сам, когда начнётся настоящий сезон.
+  const other = sample ? ['?real', 'showReal'] : state && useSample('', state) ? ['?', 'showSample'] : null;
+  $('demo').innerHTML = `${note ? `<span>${note}</span>` : ''}${other ? `<a href="./${other[0]}${views.escapeHtml(location.hash)}">${t(other[1], lang)}</a>` : ''}`;
   $('demo').hidden = !$('demo').textContent;
   $('tabs').innerHTML = views.tabsView(page, lang);
   if (!state) {
@@ -102,7 +104,7 @@ function render() {
   const now = new Date();
   const data = themed(visible());
   // Страница клуба целиком берёт его цвета.
-  const look = page === 'club' ? themeStyle(id) : '';
+  const look = page === 'club' ? themeStyle(id) : page === 'player' ? themeStyle(state.players.find(p => p.id === id)?.clubId) : '';
   document.body.style.cssText = look;
   document.body.classList.toggle('clubbed', look !== '');
   const pages = {

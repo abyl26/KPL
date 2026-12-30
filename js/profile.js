@@ -3,6 +3,7 @@ import { playerStats } from './domain.js';
 import { t } from './i18n.js';
 import { photo } from './photos.js';
 import { PLAYERS } from './squads.js';
+import { THEMES, themeStyle } from './themes.js';
 import { crest, escapeHtml as h, matchCard } from './views.js';
 
 const face = (p, size) => photo(p.id) ? `<img class="face" src="${photo(p.id)}" alt="" loading="lazy" width="${size}" height="${size}">` : '<i class="face none"></i>';
@@ -15,13 +16,17 @@ export function playerView(state, id, lang, now) {
   const club = state.clubs.find(c => c.id === p.clubId);
   const [pos, age] = PLAYERS[p.id] ?? [];
   const s = playerStats(id, state.matches, state.events, state.lineups);
-  const facts = [pos ? t(`pos${pos}`, lang) : '', p.number ? `№ ${p.number}` : '', age ? `${t('age', lang)}: ${age}` : ''].filter(Boolean);
+  const facts = [[t('position', lang), pos && t(`pos${pos}`, lang)], [t('age', lang), age], [t('number', lang), p.number || '']]
+    .filter(([, value]) => value).map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
   const games = state.matches.filter(m => (m.status === 'live' || m.status === 'finished')
     && (state.lineups?.some(l => l.matchId === m.id && l.players.includes(id))
       || state.events.some(e => e.matchId === m.id && (e.playerId === id || e.playerInId === id))))
     .sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff));
-  return `<div class="person">${face(p, 112)}<h2>${h(p.name)}</h2><p>${facts.join('<br>')}</p>`
-    + (club ? `<a href="#/club/${h(club.id)}">${crest(club)} ${h(club.name[lang])}</a>` : '') + '</div>'
+  const words = p.name.split(' ');
+  return `<div class="person p-${THEMES[p.clubId]?.pattern ?? 'plain'}" style="${themeStyle(p.clubId)}">`
+    + (p.number ? `<span class="shirt" aria-hidden="true">${h(p.number)}</span>` : '') + face(p, 256)
+    + `<div class="bio">${club ? `<a href="#/club/${h(club.id)}">${crest(club)} ${h(club.name[lang])}</a>` : ''}`
+    + `<h2>${words.length > 1 ? `<small>${h(words.slice(0, -1).join(' '))}</small> ` : ''}${h(words.at(-1))}</h2><dl>${facts}</dl></div></div>`
     + `<h3>${t('season27', lang)}</h3>`
     + numbers([[s.played, t('matches', lang)], [s.minutes, t('minutes', lang)], [s.goals, t('goals', lang)],
       [s.assists, t('assists', lang)], [s.yellow, t('yellows', lang)], [s.red, t('reds', lang)]])
