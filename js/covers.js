@@ -1,7 +1,8 @@
-// Обложки новостей: портрет игрока или стадион на цветах клуба. Чужие пресс-фото не берём.
+// Обложки новостей: снимок из источника, а без него портрет игрока или стадион на цветах клуба.
 import { photo } from './photos.js';
 import { HISTORY } from './history.js';
 import { THEMES, themeStyle } from './themes.js';
+import { NEWS_PHOTOS } from './newsphotos.js';
 import { crest, escapeHtml as h } from './views.js';
 
 const plain = s => String(s ?? '').toLowerCase().replaceAll('ё', 'е');
@@ -23,6 +24,8 @@ export function newsSubject(story, state) {
 }
 
 export function cover(story, state) {
+  const shot = NEWS_PHOTOS[story.id];
+  if (shot) return `<span class="cover shot" aria-hidden="true"><img class="view" src="img/news/${shot[0]}.webp" alt="" loading="lazy" style="object-position:${shot[3]}"></span>`;
   const { player, club } = newsSubject(story, state);
   const face = player && photo(player.id);
   const ground = !face && club && HISTORY[club.id]?.ground;

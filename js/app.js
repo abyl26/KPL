@@ -5,6 +5,7 @@ import { t } from './i18n.js';
 import * as views from './views.js';
 import { playerView, searchView, searchResults } from './profile.js';
 import { goalView, newMoments, momentView, createGoalShow } from './goals.js';
+import { tvShow } from './tv.js';
 import { themed, themeStyle } from './themes.js';
 import { demoState, useSample } from './demo.js';
 import { voteView, createVotes } from './vote.js';
@@ -68,7 +69,7 @@ function showCards() {
   if (!cards || squad.length < 3) return;
   cards = false;
   for (const [type, player, on, minute] of [['sub', squad[1], squad[2], 61], ['yellow', squad[2], null, 70], ['red', squad[1], null, 84]]) {
-    celebrate(momentView(themed(state), { event: { type, clubId: 'kairat', playerId: player.id, playerInId: on?.id, minute } }, lang));
+    celebrate(momentView(themed(state), { event: { id: 'demo', type, clubId: 'kairat', playerId: player.id, playerInId: on?.id, minute } }, lang));
   }
 }
 
@@ -165,6 +166,11 @@ $('app').addEventListener('input', e => {
 $('app').addEventListener('click', e => {
   const side = e.target.closest('[data-side]')?.dataset.side;
   if (side) { picked = side; return showSide(); }
+  const tv = e.target.closest('[data-tv]')?.dataset.tv;
+  if (tv) {
+    const data = themed(visible());
+    return tvShow(data, data.matches.find(m => m.id === tv), lang).forEach(celebrate);
+  }
   const pick = e.target.closest('[data-pick]')?.dataset.pick;
   if (pick) {
     const match = e.target.closest('.vote').dataset.match;

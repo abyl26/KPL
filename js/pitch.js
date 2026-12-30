@@ -2,6 +2,7 @@
 import { PLAYERS, COACHES } from './squads.js';
 import { photo } from './photos.js';
 import { crest, escapeHtml as h } from './views.js';
+import { plate } from './plate.js';
 import { t } from './i18n.js';
 
 const hex = c => /^#[0-9a-f]{6}$/i.test(c ?? '') ? c : '#888888';
@@ -11,7 +12,7 @@ const surname = p => p.name.split(' ').at(-1);
 const short = p => { const words = p.name.split(' '); return words.length > 1 ? `${words[0][0]}. ${words.at(-1)}` : p.name; };
 
 // Линии от защиты к атаке: по выбранной расстановке, а без неё по позициям игроков.
-function arrange(list, formation, meta) {
+export function arrange(list, formation, meta) {
   const pos = p => meta[p.id]?.[0];
   const keeper = list.find(p => pos(p) === 'GK') ?? list[0];
   // Игрок без позиции (добавлен вручную) считается полузащитником.
@@ -30,7 +31,7 @@ function marks(events, id) {
   return (balls ? `<em class="ball">⚽${balls > 1 ? balls : ''}</em>` : '')
     + (mine.some(e => e.type === 'own_goal') ? '<em class="ball own">⚽</em>' : '')
     + (mine.some(e => e.type === 'red') ? '<em class="rc"></em>' : mine.some(e => e.type === 'yellow') ? '<em class="yc"></em>' : '')
-    + (off ? `<em class="out">${h(`${off.minute}'`)}</em>` : '');
+    + (off ? `${photo(off.playerInId) ? `<img class="joined" src="${photo(off.playerInId)}" alt="">` : ''}<em class="out">${h(`${off.minute}'`)}</em>` : '');
 }
 
 function team(state, match, clubId, lang, meta, away) {
@@ -61,10 +62,16 @@ function team(state, match, clubId, lang, meta, away) {
 function substitutes(state, match, lang) {
   const list = state.events.filter(e => e.matchId === match.id && e.type === 'sub').sort((a, b) => a.minute - b.minute);
   if (!list.length) return '';
-  const player = id => state.players.find(p => p.id === id);
-  const row = e => `<li class="${e.clubId === match.homeId ? 'home' : 'away'}"><span class="who">${h(player(e.playerInId)?.name ?? '')}`
-    + `<small>⇄ ${h(player(e.playerId)?.name ?? '')} ${h(`${e.minute}'`)}</small></span></li>`;
-  return `<h3>${t('subs', lang)}</h3><ul class="subs">${list.map(row).join('')}</ul>`;
+  const side = (id, way) => {
+    const p = state.players.find(x => x.id === id);
+    const src = photo(id);
+    return `<a class="${way}" href="#/player/${h(id)}" title="${h(p?.name ?? "")}">${src ? `<img src="${src}" alt="" loading="lazy">` : `<i>${p?.number || '•'}</i>`}<span><small>${t(way === 'on' ? 'cameOn' : 'wentOff', lang)}</small><b>${h(p ? short(p) : '')}</b></span></a>`;
+  };
+  const row = e => {
+    const club = state.clubs.find(c => c.id === e.clubId);
+    return `<li style="--kit:${hex(club?.color)}"><p>${crest(club)}<b>${h(`${e.minute}'`)}</b></p>${side(e.playerInId, 'on')}${side(e.playerId, 'off')}</li>`;
+  };
+  return `${plate(t('subs', lang))}<ul class="subs">${list.map(row).join('')}</ul>`;
 }
 
 // На телефоне показываем одну команду крупно и переключаем кнопками.
