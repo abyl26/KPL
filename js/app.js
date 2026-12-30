@@ -4,7 +4,8 @@ import { readCache, writeCache } from './cache.js';
 import { t } from './i18n.js';
 import * as views from './views.js';
 import { playerView, searchView, searchResults } from './profile.js';
-import { newGoals, goalView, createGoalShow } from './goals.js';
+import { goalView, newMoments, momentView, createGoalShow } from './goals.js';
+import { themed, themeStyle } from './themes.js';
 import { demoState } from './demo.js';
 import { voteView, createVotes } from './vote.js';
 
@@ -48,9 +49,29 @@ function showPreview() {
   const [home, away] = ['kairat', 'aktobe'];
   if (!preview || !state?.clubs.some(c => c.id === home)) return;
   preview = false;
-  celebrate(goalView({ ...state, players: [{ id: 'demo', name: t('example', lang) }] },
+  celebrate(goalView({ ...themed(state), players: [{ id: 'demo', name: t('example', lang) }] },
     { event: { type: 'goal', playerId: 'demo', minute: 23 }, match: { homeId: home, awayId: away },
       before: { home: 0, away: 0 }, after: { home: 1, away: 0 }, scorerId: home }, lang));
+}
+
+// Выбранная на поле команда переживает обновление счёта.
+let picked = 'home';
+function showSide() {
+  const box = $('app').querySelector('.teams');
+  if (!box?.querySelector('.switch')) return;
+  box.dataset.show = picked;
+  for (const button of box.querySelectorAll('[data-side]')) button.setAttribute('aria-pressed', button.dataset.side === picked);
+}
+
+// Адрес с ?cards показывает пример замены и карточек, в базу ничего не пишется.
+let cards = new URLSearchParams(location.search).has('cards');
+function showCards() {
+  const squad = state?.players.filter(p => p.clubId === 'kairat') ?? [];
+  if (!cards || squad.length < 3) return;
+  cards = false;
+  for (const [type, player, on, minute] of [['sub', squad[1], squad[2], 61], ['yellow', squad[2], null, 70], ['red', squad[1], null, 84]]) {
+    celebrate(momentView(themed(state), { event: { type, clubId: 'kairat', playerId: player.id, playerInId: on?.id, minute } }, lang));
+  }
 }
 
 // При сбое связи остаются последние загруженные данные и видна пометка.
@@ -63,8 +84,9 @@ async function refresh(only) {
   }
   catch { failed = true; }
   render();
-  for (const goal of newGoals(before, state ?? { events: [], matches: [] }, Date.now())) celebrate(goalView(state, goal, lang));
+  for (const moment of newMoments(before, state ?? { events: [], matches: [] }, Date.now())) celebrate(momentView(themed(state), moment, lang));
   showPreview();
+  showCards();
 }
 
 function render() {
@@ -78,7 +100,11 @@ function render() {
     return;
   }
   const now = new Date();
-  const data = visible();
+  const data = themed(visible());
+  // Страница клуба целиком берёт его цвета.
+  const look = page === 'club' ? themeStyle(id) : '';
+  document.body.style.cssText = look;
+  document.body.classList.toggle('clubbed', look !== '');
   const pages = {
     matches: () => views.matchesView(data, lang, now, id ?? 'all', favorites),
     table: () => views.tableView(data, lang, id),
@@ -105,6 +131,7 @@ function render() {
     $('app').innerHTML = html;
     shown = html;
   }
+  showSide();
   // Звёздочки в списках отмечаем после отрисовки.
   for (const pin of $('app').querySelectorAll('.pin')) {
     const on = favorites.includes(pin.dataset.fav);
@@ -131,9 +158,11 @@ $('app').addEventListener('keydown', e => {
 $('app').addEventListener('input', e => {
   if (e.target.id !== 'q') return;
   query = e.target.value;
-  $('found').innerHTML = searchResults(visible(), query, lang);
+  $('found').innerHTML = searchResults(themed(visible()), query, lang);
 });
 $('app').addEventListener('click', e => {
+  const side = e.target.closest('[data-side]')?.dataset.side;
+  if (side) { picked = side; return showSide(); }
   const pick = e.target.closest('[data-pick]')?.dataset.pick;
   if (pick) {
     const match = e.target.closest('.vote').dataset.match;

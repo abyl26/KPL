@@ -1,3 +1,4 @@
+import { THEMES, themeStyle } from './themes.js';
 import { score, standings, form, ranking, headToHead } from './domain.js';
 import { numbers } from './profile.js';
 import { formatKickoff, liveMinute, sortForList } from './time.js';
@@ -372,6 +373,9 @@ export function clubView(state, id, lang, now = new Date(), favorites = [], tab 
   const squad = group('GK', t('gk', lang)) + group('DF', t('df', lang)) + group('MF', t('mf', lang)) + group('FW', t('fw', lang)) + group('other', t('squad', lang));
   const info = CLUB_INFO[id];
   const before = TABLE_2026.findIndex(r => r[0] === id);
+  const theme = THEMES[id] ?? {};
+  const honours = [theme.founded && `${t('founded', lang)} ${theme.founded}`, theme.titles && `${t('titles', lang)}: ${theme.titles}`, theme.cups && `${t('cups', lang)}: ${theme.cups}`]
+    .filter(Boolean).map(x => `<span>${x}</span>`).join('');
   const fact = (label, value) => value ? `<div><small>${label}</small><span>${value}</span></div>` : '';
   const facts = `<div class="facts">${fact(t('coach', lang), h(COACHES[id] ?? ''))}${fact(t('city', lang), h(info?.city[lang] ?? ''))}`
     + `${fact(t('stadium', lang), h(info?.stadium ?? ''))}${fact(t('capacity', lang), info?.capacity ? info.capacity.toLocaleString('ru-RU') : '')}`
@@ -391,9 +395,10 @@ export function clubView(state, id, lang, now = new Date(), favorites = [], tab 
     : open === 'matches' ? games(mine) || empty(lang)
     : summary + record + (next.length ? `<h3>${t('nextMatch', lang)}</h3>${games(next)}` : '')
       + (last.length ? `<h3>${t('results', lang)}</h3>${games(last)}` : '') + facts;
-  return `<div class="clubhead" style="--home:${color(club.color)};--ink:${ink(color(club.color))}"><span class="mark-bg" aria-hidden="true">${crest(club, 'xl')}</span>${crest(club, 'xl')}<h2>${h(club.name[lang])}</h2></div>`
+  return `<div class="clubhead p-${theme.pattern ?? 'plain'}" style="${themeStyle(id)};--home:${color(club.color)};--ink:${ink(color(club.color))}"><span class="mark-bg" aria-hidden="true">${crest(club, 'xl')}</span>${crest(club, 'xl')}<h2>${h(club.name[lang])}</h2>${honours ? `<p class="honours">${honours}</p>` : ''}</div>`
     + `<button class="fav" data-fav="${h(id)}" aria-pressed="${on}">${on ? '★' : '☆'} ${t(on ? 'favorited' : 'favorite', lang)}</button>`
-    + menu + body;
+    + menu + body
+    + (theme.site && open === 'overview' ? `<a class="site" href="${theme.site}" target="_blank" rel="noopener">${t('officialSite', lang)}</a>` : '');
 }
 
 export function newsView(state, lang) {

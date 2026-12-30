@@ -1,5 +1,5 @@
 // Составы на поле: хозяева и гости у своих ворот; на широком экране поле лежит горизонтально.
-import { PLAYERS } from './squads.js';
+import { PLAYERS, COACHES } from './squads.js';
 import { photo } from './photos.js';
 import { crest, escapeHtml as h } from './views.js';
 import { t } from './i18n.js';
@@ -51,8 +51,9 @@ function team(state, match, clubId, lang, meta, away) {
   };
   const rows = [[keeper], ...lines].map(line => `<div class="line">${line.map(dot).join('')}</div>`);
   return {
-    head: `<p class="pitch-team${away ? ' away' : ''}">${crest(club)}<span>${h(club?.name[lang])}</span><small>${sizes.join('-')}</small></p>`,
-    html: `<div class="half" style="--kit:${colour};--kit-ink:${dark(colour) ? '#10202f' : '#ffffff'}">${(away ? rows.reverse() : rows).join('')}</div>`,
+    head: `<p class="pitch-team${away ? ' away' : ''}">${crest(club)}<span>${h(club?.name[lang])}</span><small>${sizes.join('-')}</small>`
+      + (COACHES[clubId] ? `<em class="coach">${t('coach', lang)}: ${h(COACHES[clubId])}</em>` : '') + '</p>',
+    html: `<div class="half ${away ? 'away' : 'home'}" style="--kit:${colour};--kit-ink:${dark(colour) ? '#10202f' : '#ffffff'}">${(away ? rows.reverse() : rows).join('')}</div>`,
   };
 }
 
@@ -66,6 +67,12 @@ function substitutes(state, match, lang) {
   return `<h3>${t('subs', lang)}</h3><ul class="subs">${list.map(row).join('')}</ul>`;
 }
 
+// На телефоне показываем одну команду крупно и переключаем кнопками.
+const switcher = (state, match, lang) => `<div class="switch">${[['home', match.homeId], ['away', match.awayId]].map(([side, id]) => {
+  const club = state.clubs.find(c => c.id === id);
+  return `<button type="button" data-side="${side}">${crest(club)}<span>${h(club?.name[lang])}</span></button>`;
+}).join('')}</div>`;
+
 export function pitch(state, match, lang, meta = PLAYERS) {
   const [home, away] = [match.homeId, match.awayId].map((club, i) => team(state, match, club, lang, meta, i === 1));
   if (!home.html && !away.html) return '';
@@ -73,7 +80,8 @@ export function pitch(state, match, lang, meta = PLAYERS) {
   const name = state.clubs.find(c => c.id === absent)?.name[lang];
   const missing = name ? `<p class="missing">${t('noLineup', lang).replace('{club}', h(name))}</p>` : '';
   return (match.status === 'scheduled' ? `<p class="draft">${t('draft', lang)}</p>` : '')
-    + `<div class="pitch-heads">${home.head}${away.head}</div><div class="pitch${home.html && away.html ? '' : ' solo'}">${home.html}${away.html}</div>`
+    + `<div class="teams" data-show="${home.html ? 'home' : 'away'}">${home.html && away.html ? switcher(state, match, lang) : ''}`
+    + `<div class="pitch-heads">${home.head}${away.head}</div><div class="pitch${home.html && away.html ? '' : ' solo'}">${home.html}${away.html}</div></div>`
     + missing
     + `<p class="photo-credit note">${t('photoSource', lang)}</p>`
     + substitutes(state, match, lang);
