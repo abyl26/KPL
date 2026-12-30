@@ -367,7 +367,7 @@ export function clubView(state, id, lang, now = new Date(), favorites = [], tab 
   };
   const group = (pos, title) => {
     const list = own.filter(p => (PLAYERS[p.id]?.[0] ?? 'other') === pos).sort((x, y) => (x.number || 999) - (y.number || 999));
-    return list.length ? `<section class="block squad"><h2>${title}</h2><ul class="roster">${list.map(person).join('')}</ul></section>` : '';
+    return list.length ? `<section class="block squad"><h2>${title}</h2><ul class="roster" style="--kit:${color(byId(state.clubs, id)?.color)}">${list.map(person).join('')}</ul></section>` : '';
   };
   const squad = group('GK', t('gk', lang)) + group('DF', t('df', lang)) + group('MF', t('mf', lang)) + group('FW', t('fw', lang)) + group('other', t('squad', lang));
   const info = CLUB_INFO[id];

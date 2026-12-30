@@ -349,17 +349,41 @@ h2, h3, .logo, .duel b, .side-team, .score, .rounds, .clubhead h2 { font-style:i
 
 .countdown.onair .duel i.now { align-self:center; color:#0a1420; font-size:46px; opacity:1; }
 
+/* Игроки: карточки в цвете клуба с плашкой фамилии, как в телеграфике */
+.roster { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px; }
+.roster li { border:0; min-width:0; }
+.roster li a { width:100%; position:relative; flex-direction:column; align-items:stretch; gap:0; height:100%; padding:0; border-radius:8px; overflow:hidden; background:#0f2232; }
+.roster .face { width:100%; height:auto; aspect-ratio:1; border-radius:0; padding-top:8px; background:
+  linear-gradient(115deg, transparent 0 58%, rgba(255,255,255,.16) 58.3% 70%, transparent 70.3% 74%, rgba(255,255,255,.1) 74.3% 80%, transparent 80.3%),
+  linear-gradient(180deg, var(--kit), color-mix(in srgb,var(--kit) 45%,#0a1420)); }
+.roster .face.none { display:block; }
+.roster .num { position:absolute; left:7px; top:5px; width:auto; font:900 italic 26px/1 var(--display); color:#fff; text-shadow:0 2px 6px rgba(0,0,0,.6); }
+.roster li a > span { flex:1; padding:7px 6px 2px; text-align:center; font:900 italic 17px/1.05 var(--display); text-transform:uppercase; overflow-wrap:anywhere; border-top:3px solid var(--kit); }
+.roster small { padding:0 6px 7px; text-align:center; font-size:11px; }
+
+.pitch { background:repeating-linear-gradient(180deg, #14533a 0 44px, #125036 44px 88px); --chalk:rgba(255,255,255,.32); border-radius:10px; }
+.dot { gap:0; }
+.dot .face, .dot b { width:52px; height:52px; border-radius:7px 7px 0 0; border-bottom:3px solid var(--kit); }
+.dot .face { padding-top:3px; background:linear-gradient(180deg, color-mix(in srgb,var(--kit) 80%,#fff), color-mix(in srgb,var(--kit) 55%,#0a1420)); }
+.dot span { padding:2px 6px 3px; border-radius:3px; background:#0a1420; font:700 italic 13px/1.15 var(--display); letter-spacing:.2px; }
+.dot span i { color:var(--gold); }
+.dot .ball { left:calc(50% - 34px); top:36px; }
+.dot .yc, .dot .rc { left:calc(50% + 20px); top:32px; }
+.dot .out { left:calc(50% + 14px); }
+.missing { text-align:center; color:var(--dim); font-size:13px; }
+
 /* Компьютер и планшет */
 @media (min-width:800px) {
-  .roster { display:grid; grid-template-columns:1fr 1fr; gap:0 32px; }
   /* Поле горизонтально, как в трансляции. */
-  .pitch, .half { flex-direction:row; }
-  .half { min-height:540px; min-width:0; padding:8px 6px; gap:2px; }
-  .half + .half { border-top:0; border-left:1px solid var(--chalk); }
-  .pitch .line { flex:1; flex-direction:column; justify-content:space-around; align-items:center; }
-  .dot { flex:0 0 auto; width:100%; }
-  .half::before { left:0; right:auto; top:24%; bottom:24%; height:auto; width:72px; border:1px solid var(--chalk); border-left:0; }
-  .half + .half::before { left:auto; right:0; top:24%; bottom:24%; border:1px solid var(--chalk); border-right:0; }
+  .pitch:not(.solo), .pitch:not(.solo) .half { flex-direction:row; }
+  .pitch:not(.solo) .half { min-height:540px; min-width:0; padding:8px 6px; gap:2px; }
+  .pitch:not(.solo) .half + .half { border-top:0; border-left:1px solid var(--chalk); }
+  .pitch:not(.solo) .line { flex:1; flex-direction:column; justify-content:space-around; align-items:center; }
+  .pitch:not(.solo) .dot { flex:0 0 auto; width:100%; }
+  .pitch:not(.solo) .half::before { left:0; right:auto; top:24%; bottom:24%; height:auto; width:72px; border:1px solid var(--chalk); border-left:0; }
+  .pitch:not(.solo) .half + .half::before { left:auto; right:0; top:24%; bottom:24%; border:1px solid var(--chalk); border-right:0; }
+  .pitch.solo { width:100%; max-width:560px; margin-inline:auto; }
+  .roster { grid-template-columns:repeat(6,1fr); }
   .top header, main { max-width:1040px; }
   .top header { flex-wrap:nowrap; gap:16px; padding-top:8px; padding-bottom:0; }
   .logo { margin-right:28px; padding-bottom:8px; }
