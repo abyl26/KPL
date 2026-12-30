@@ -6,6 +6,7 @@ import * as views from './views.js';
 import { playerView, searchView, searchResults } from './profile.js';
 import { newGoals, goalView, createGoalShow } from './goals.js';
 import { demoState } from './demo.js';
+import { voteView, createVotes } from './vote.js';
 
 // Демо-режим без базы нужен только при разработке, поэтому подгружается по требованию.
 const store = SUPABASE_URL ? createRestStore(SUPABASE_URL, SUPABASE_KEY)
@@ -15,6 +16,14 @@ let lang = localStorage.getItem('kpl-lang') === 'kz' ? 'kz' : 'ru';
 let shown = '';
 let shownHash = null;
 let query = '';
+// Голосование есть только на настоящем сайте: в примере матчи выдуманы.
+const votes = SUPABASE_URL ? createVotes(SUPABASE_URL, SUPABASE_KEY) : null;
+const tallies = new Map();
+function loadTally(id) {
+  tallies.set(id, tallies.get(id) ?? null);
+  // Нет таблицы прогнозов или связи: блок просто не показываем.
+  votes.counts(id).then(c => { tallies.set(id, c); render(); }).catch(() => {});
+}
 // Сначала показываем то, что видели в прошлый раз, и тут же обновляем.
 let state = SUPABASE_URL ? readCache(localStorage) : null;
 let stale = state !== null;
@@ -81,7 +90,12 @@ function render() {
     news: () => views.newsView(data, lang),
     transfers: () => views.transfersView(data, id, lang),
   };
-  const html = (pages[page] ?? pages.matches)();
+  let html = (pages[page] ?? pages.matches)();
+  if (page === 'match' && votes && !sample && (!tab || tab === 'overview')
+    && data.matches.find(m => m.id === id)?.status === 'scheduled') {
+    if (!tallies.has(id)) loadTally(id);
+    if (tallies.get(id)) html += voteView(id, tallies.get(id), votes.mine(id), lang);
+  }
   $('app').dataset.page = Object.hasOwn(pages, page) ? page : 'matches';
   // Не перерисовываем без изменений, чтобы страница не дёргалась.
   if (html !== shown) {
@@ -90,6 +104,12 @@ function render() {
     shownHash = location.hash;
     $('app').innerHTML = html;
     shown = html;
+  }
+  // Звёздочки в списках отмечаем после отрисовки.
+  for (const pin of $('app').querySelectorAll('.pin')) {
+    const on = favorites.includes(pin.dataset.fav);
+    pin.textContent = on ? '★' : '☆';
+    pin.setAttribute('aria-pressed', on);
   }
   // Поиск переписывает только список, чтобы поле ввода не теряло набранное.
   if (page === 'search') {
@@ -105,14 +125,25 @@ $('lang').addEventListener('click', () => {
   localStorage.setItem('kpl-lang', lang);
   render();
 });
+$('app').addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.pin')) { e.preventDefault(); e.target.click(); }
+});
 $('app').addEventListener('input', e => {
   if (e.target.id !== 'q') return;
   query = e.target.value;
   $('found').innerHTML = searchResults(visible(), query, lang);
 });
 $('app').addEventListener('click', e => {
+  const pick = e.target.closest('[data-pick]')?.dataset.pick;
+  if (pick) {
+    const match = e.target.closest('.vote').dataset.match;
+    votes.cast(match, pick).then(() => loadTally(match)).catch(() => alert(t('offline', lang)));
+    return;
+  }
   const id = e.target.closest('[data-fav]')?.dataset.fav;
   if (!id) return;
+  // Звёздочка лежит внутри ссылки на матч: переход не нужен.
+  e.preventDefault();
   favorites = favorites.includes(id) ? favorites.filter(x => x !== id) : [...favorites, id];
   localStorage.setItem('kpl-fav', JSON.stringify(favorites));
   render();

@@ -71,7 +71,8 @@ export function matchCard(state, match, lang, now) {
     return `<span class="team ${key}${lost}">${crest(club)}<span class="name">${h(club?.name[lang] ?? '?')}</span>${reds(state, match, id)}</span>`;
   };
   return `<a class="card match ${h(match.status)}" href="#/match/${h(match.id)}">`
-    + side('home', 'away') + `<span class="mark">${centre(match, goals, lang, now)}</span>` + side('away', 'home') + '</a>';
+    + side('home', 'away') + `<span class="mark">${centre(match, goals, lang, now)}</span>` + side('away', 'home')
+    + `<span class="pin" role="button" tabindex="0" data-fav="${h(match.id)}" aria-label="${t('favorite', lang)}">☆</span></a>`;
 }
 
 // Матчи по дням: дата один раз заголовком, а не в каждой строке.
@@ -225,14 +226,14 @@ export function matchesView(state, lang, now, filter = 'all', favorites = []) {
   const cards = matches => byDay(state, matches, lang, now);
   const block = (title, matches, cls = '') => matches.length
     ? `<section class="block"><h2${cls}>${title}</h2>${cards(matches)}</section>` : '';
-  const mine = list.filter(m => favorites.includes(m.homeId) || favorites.includes(m.awayId));
+  const mine = list.filter(m => [m.id, m.homeId, m.awayId].some(x => favorites.includes(x)));
   list = list.filter(m => !mine.includes(m));
   const live = list.filter(m => m.status === 'live');
   const rest = list.filter(m => m.status !== 'live');
   const rounds = [...new Set(rest.map(m => m.round))].sort((a, b) => kind === 'results' ? b - a : a - b);
-  return '<div class="feed">' + (filter === 'all' ? countdown(state, lang, now, favorites) + newcomers(state, lang) + headlines(state, lang) : '') + menu + picker + block(`★ ${t('myMatches', lang)}`, mine) + block('LIVE', live, ' class="live"')
+  return '<div class="feed">' + (filter === 'all' ? countdown(state, lang, now, favorites) : '') + menu + picker + block(`★ ${t('myMatches', lang)}`, mine) + block('LIVE', live, ' class="live"')
     + rounds.map(r => picker && rounds.length === 1 ? `<section class="block">${cards(rest)}</section>` : block(`${t('round', lang)} ${h(r)}`, rest.filter(m => m.round === r))).join('')
-    + `</div>${miniTable(state, lang)}`;
+    + (filter === 'all' ? newcomers(state, lang) + headlines(state, lang) : '') + `</div>${miniTable(state, lang)}`;
 }
 
 // Клуб из базы или только название (вылетевшие в базе не числятся).
