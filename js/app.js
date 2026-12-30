@@ -1,3 +1,4 @@
+import { roster } from './squads.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { createRestStore } from './store-rest.js';
 import { readCache, writeCache } from './cache.js';
@@ -103,7 +104,8 @@ function render() {
     return;
   }
   const now = new Date();
-  const data = themed(visible());
+  const fresh = visible();
+  const data = themed({ ...fresh, players: roster(fresh.players) });
   // Страница клуба целиком берёт его цвета.
   const look = page === 'club' ? themeStyle(id) : page === 'player' ? themeStyle(state.players.find(p => p.id === id)?.clubId) : '';
   document.body.style.cssText = look;

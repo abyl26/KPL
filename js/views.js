@@ -11,6 +11,7 @@ import { CLUB_INFO, TABLE_2026, SCORERS_2026, ASSISTS_2026 } from './info.js';
 import { PLAYERS, COACHES } from './squads.js';
 import { HISTORY, PLACES } from './history.js';
 import { cover } from './covers.js';
+import { ART, scene } from './clubart.js';
 import { NEWS_PHOTOS, GONE, ARRIVED } from './newsphotos.js';
 import { plate, duelColors } from './plate.js';
 
@@ -411,21 +412,25 @@ export function clubView(state, id, lang, now = new Date(), favorites = [], tab 
   const next = mine.filter(m => m.status === 'live' || m.status === 'scheduled').slice(0, 1);
   const last = played.slice(-3).reverse();
   const history = HISTORY[id] ?? { titles: [], cups: [], moments: [] };
-  const ground = info?.stadium ? groundCard(history.ground, info, lang) : '';
+  const art = ART[id];
+  // У каждого клуба свои названия разделов, свой знак рядом с ними и свой порядок.
+  const head = (key, name) => `<h3 class="sign">${art ? `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${art.mark}"/></svg>` : ''}${art?.heads[key]?.[lang] ?? t(name, lang)}</h3>`;
+  const parts = { trophies: trophies(history, lang, head('trophies', 'trophies')), faces: faces(own, club, lang, head('faces', 'faces')),
+    moments: moments(history, lang, head('moments', 'moments')), arena: info?.stadium ? groundCard(history.ground, info, lang, head('arena', 'home')) : '' };
   const body = open === 'squad'
     ? (squad ? `${squad}<p class="note">${t('squadNote', lang)} ${t('photoSource', lang)}</p>` : empty(lang))
     : open === 'matches' ? games(mine) || empty(lang)
-    : summary + (row.played ? record : '')
-      + (next.length ? `<h3>${t('nextMatch', lang)}</h3>${games(next)}` : '') + (last.length ? `<h3>${t('results', lang)}</h3>${games(last)}` : '')
-      + trophies(history, lang) + faces(own, club, lang) + moments(history, lang) + ground + facts;
-  const place26 = history.ground && PLACES[history.ground];
+    : summary + (next.length ? `<h3>${t('nextMatch', lang)}</h3>${games(next)}` : '')
+      + (art?.order ?? Object.keys(parts)).map(k => parts[k]).join('')
+      + (last.length ? `<h3>${t('results', lang)}</h3>${games(last)}` : '') + (row.played ? record : '') + facts;
   const line = [info?.city[lang], theme.founded && t('since', lang).replace('{year}', theme.founded)].filter(Boolean).join(', ');
-  return `<div class="clubhead p-${theme.pattern ?? 'plain'}" style="${themeStyle(id)};--home:${color(club.color)};--ink:${ink(color(club.color))}">`
-    + (place26 ? `<img class="ground" src="img/places/${history.ground}.webp" alt="">` : '')
-    + `<span class="mark-bg" aria-hidden="true">${crest(club, 'xl')}</span>${crest(club, 'xl')}<div class="title"><h2>${h(club.name[lang])}</h2>${line ? `<p>${h(line)}</p>` : ''}</div>`
+  return `<div class="clubpage" data-club="${h(id)}"><div class="clubhead p-${theme.pattern ?? 'plain'}" style="${themeStyle(id)};--home:${color(club.color)};--ink:${ink(color(club.color))}" data-look="${art?.look ?? 'center'}">`
+    + scene(id) + stars(own, state.transfers)
+    + `${crest(club, 'xl')}<div class="title"><h2>${h(club.name[lang])}</h2>${line ? `<p>${h(line)}</p>` : ''}</div>`
     + `<button class="fav" data-fav="${h(id)}" aria-pressed="${on}">${on ? '★' : '☆'} ${t(on ? 'favorited' : 'favorite', lang)}</button></div>`
+    + (art && open === 'overview' ? `<div class="story"><b>${h(art.motto[lang])}</b><p>${h(art.story[lang])}</p></div>` : '')
     + menu + body
-    + (theme.site && open === 'overview' ? `<a class="site" href="${theme.site}" target="_blank" rel="noopener">${t('officialSite', lang)}</a>` : '');
+    + (theme.site && open === 'overview' ? `<a class="site" href="${theme.site}" target="_blank" rel="noopener">${t('officialSite', lang)}</a>` : '') + '</div>';
 }
 
 // Автор и лицензия обязательны для фото с Wikimedia Commons.
@@ -435,25 +440,35 @@ const CUPS = {
   titles: '<path d="M20 8h24v14c0 9-5 15-12 15s-12-6-12-15z"/><path d="M20 12h-9c0 9 4 14 11 15M44 12h9c0 9-4 14-11 15" fill="none" stroke="currentColor" stroke-width="3.500"/><path d="M29 36h6v8h-6zM22 44h20v5H22zM18 50h28v6H18z"/>',
   cups: '<path d="M22 6h20l-3 22c-1 5-4 8-7 8s-6-3-7-8z"/><path d="M30 35h4v11h-4zM24 46h16v4H24zM20 51h24v5H20z"/><path d="M22 10c-7 1-8 10 3 14M42 10c7 1 8 10-3 14" fill="none" stroke="currentColor" stroke-width="3"/>',
 };
-function trophies(history, lang) {
-  const list = ['titles', 'cups'].filter(k => history[k].length).map(k => `<div class="${k}"><svg viewBox="0 0 64 60" fill="currentColor" aria-hidden="true">${CUPS[k]}</svg>`
-    + `<b>${history[k].length}</b><span><strong>${t(k, lang)}</strong><small>${history[k].join(', ')}</small></span></div>`).join('');
-  return list ? `<h3>${t('trophies', lang)}</h3><div class="trophies">${list}</div>` : '';
+// Герои шапки: лучшие бомбардиры и ассистенты прошлого сезона, затем нападающие и полузащитники.
+function stars(own, transfers) {
+  // Новички на фото ещё в форме старого клуба, поэтому они последние.
+  const fresh = new Set(transfers.map(x => x.playerName));
+  const best = [...SCORERS_2026, ...ASSISTS_2026].map(r => r[0]);
+  const rank = p => fresh.has(p.name) ? 9 : best.includes(p.name) ? best.indexOf(p.name) - 100 : ({ FW: 0, MF: 1, DF: 2 })[PLAYERS[p.id]?.[0]] ?? 3;
+  const list = own.filter(p => photo(p.id)).sort((a, b) => rank(a) - rank(b)).slice(0, 3);
+  return list.length ? `<div class="stars" aria-hidden="true">${list.map(p => `<img src="${photo(p.id)}" alt="">`).join('')}</div>` : '';
 }
 
-const moments = (history, lang) => history.moments.length ? `<h3>${t('moments', lang)}</h3><div class="moments">${history.moments.map(x =>
+function trophies(history, lang, head) {
+  const list = ['titles', 'cups'].filter(k => history[k].length).map(k => `<div class="${k}"><svg viewBox="0 0 64 60" fill="currentColor" aria-hidden="true">${CUPS[k]}</svg>`
+    + `<b>${history[k].length}</b><span><strong>${t(k, lang)}</strong><small>${history[k].join(', ')}</small></span></div>`).join('');
+  return list ? `${head}<div class="trophies">${list}</div>` : '';
+}
+
+const moments = (history, lang, head) => history.moments.length ? `${head}<div class="moments">${history.moments.map(x =>
   `<figure class="${x.photo ? 'shot' : 'words'}">${x.photo ? `<img src="img/places/${x.photo}.webp" alt="" loading="lazy" data-photo="${x.photo}">` : ''}`
   + `<figcaption><b>${x.year}</b><p>${h(x.text[lang])}</p>${x.photo ? credit(x.photo, lang) : ''}</figcaption></figure>`).join('')}</div>` : '';
 
-const groundCard = (name, info, lang) => `<h3>${t('home', lang)}</h3><figure class="arena${name ? '' : ' plain'}">${name ? `<img src="img/places/${name}.webp" alt="" loading="lazy">` : ''}`
+const groundCard = (name, info, lang, head) => `${head}<figure class="arena${name ? '' : ' plain'}">${name ? `<img src="img/places/${name}.webp" alt="" loading="lazy">` : ''}`
   + `<figcaption><b>${h(info.stadium)}</b><p>${h(info.city[lang])}${info.capacity ? `, ${info.capacity.toLocaleString('ru-RU')} ${t('seats', lang)}` : ''}</p>${name ? credit(name, lang) : ''}</figcaption></figure>`;
 
 // Пятёрка с портретами: вратарь, защитник, полузащитники, нападающий.
-function faces(own, club, lang) {
+function faces(own, club, lang, head) {
   const seen = own.filter(p => photo(p.id));
   const line = (pos, n) => seen.filter(p => PLAYERS[p.id]?.[0] === pos).slice(0, n);
   const list = [...line('FW', 2), ...line('MF', 2), ...line('DF', 1), ...line('GK', 1)];
-  return list.length ? `<h3><a href="#/club/${h(club.id)}/squad">${t('faces', lang)}</a></h3><div class="faces" style="--kit:${color(club.color)}">${list.map(p =>
+  return list.length ? `${head}<div class="faces" style="--kit:${color(club.color)}">${list.map(p =>
     `<a href="#/player/${h(p.id)}"><img src="${photo(p.id)}" alt="" loading="lazy"><b>${p.number || ''}</b><span>${h(p.name.split(' ').at(-1))}</span></a>`).join('')}</div>` : '';
 }
 

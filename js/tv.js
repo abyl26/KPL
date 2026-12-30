@@ -34,10 +34,11 @@ export function tvShow(state, match, lang) {
     if (!lineup) continue;
     const list = lineup.players.map(id => state.players.find(p => p.id === id)).filter(Boolean);
     const { keeper, sizes, lines } = arrange(list, lineup.formation, PLAYERS);
-    const man = p => { const src = photo(p.id); return `<span class="tv-man">${src ? `<img src="${src}" alt="">` : `<i>${p.number || '•'}</i>`}<b>${h(p.name.split(' ').at(-1))}</b></span>`; };
+    let n = 0;
+    const man = p => { const src = photo(p.id); return `<span class="tv-man" style="--n:${n++}">${src ? `<img src="${src}" alt="">` : crest(club)}<b>${p.number ? `<u>${p.number}</u>` : ''}${h(p.name.split(' ').at(-1))}</b></span>`; };
     slides.push(frame('eleven', club.color, `${crest(club)}${h(club.name[lang])}`, sizes.join('-'),
-      `<div class="tv-eleven">${[...lines].reverse().concat([[keeper]]).map(l => `<div>${l.map(man).join('')}</div>`).join('')}</div>`,
-      COACHES[club.id] ? `<p class="tv-note">${t('coach', lang)}: ${h(COACHES[club.id])}</p>` : ''));
+      `<div class="tv-line"><div class="tv-side">${crest(club, 'xl')}<strong>${sizes.join('-')}</strong>${COACHES[club.id] ? `<p><small>${t('coach', lang)}</small>${h(COACHES[club.id])}</p>` : ''}</div>`
+      + `<div class="tv-eleven"><div class="tv-pitch"></div>${[...lines].reverse().concat([[keeper]]).map(l => `<div class="tv-row">${l.map(man).join('')}</div>`).join('')}</div></div>`));
   }
   const goals = score(match, state.events);
   const rows = ['possession', ...STATS].filter(k => match.stats?.[k]).slice(0, 6);
