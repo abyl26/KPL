@@ -3,6 +3,7 @@ import { PLAYERS, COACHES } from './squads.js';
 import { photo } from './photos.js';
 import { crest, escapeHtml as h } from './views.js';
 import { plate } from './plate.js';
+import { themeStyle } from './themes.js';
 import { t } from './i18n.js';
 
 const hex = c => /^#[0-9a-f]{6}$/i.test(c ?? '') ? c : '#888888';
@@ -10,6 +11,9 @@ const dark = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i +
 const surname = p => p.name.split(' ').at(-1);
 // «К. Зарипбеков», как в трансляциях.
 const short = p => { const words = p.name.split(' '); return words.length > 1 ? `${words[0][0]}. ${words.at(-1)}` : p.name; };
+
+// На телефоне буквы в ряду уменьшаются под самую длинную фамилию.
+export const fit = names => Math.max(.55, Math.min(1, Math.round((327 / names.length - 32) / (Math.max(...names.map(x => x.length)) * 7.3) * 100) / 100));
 
 // Линии от защиты к атаке: по выбранной расстановке, а без неё по позициям игроков.
 export function arrange(list, formation, meta) {
@@ -42,19 +46,21 @@ function team(state, match, clubId, lang, meta, away) {
   const events = state.events.filter(e => e.matchId === match.id && e.clubId === clubId);
   const club = state.clubs.find(c => c.id === clubId);
   const colour = hex(club?.color);
+  // Инициал нужен только однофамильцам.
+  const label = p => list.filter(x => surname(x) === surname(p)).length > 1 ? short(p) : surname(p);
   let n = 0;
   // С фото номер переезжает в подпись, без фото остаётся в кружке.
   const dot = p => {
     const face = photo(p.id);
     const circle = face ? `<img class="face" src="${face}" alt="" width="46" height="46">` : `<b>${p.number || h(surname(p)[0])}</b>`;
     const number = face && p.number ? `<i>${p.number}</i> ` : '';
-    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:${n++}">${circle}${marks(events, p.id)}<span>${number}${h(short(p))}</span></a>`;
+    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:${n++}">${circle}${marks(events, p.id)}<span>${number}${h(label(p))}</span></a>`;
   };
-  const rows = [[keeper], ...lines].map(line => `<div class="line">${line.map(dot).join('')}</div>`);
+  const rows = [[keeper], ...lines].map(line => `<div class="line" style="--fit:${fit(line.map(label))}">${line.map(dot).join('')}</div>`);
   return {
-    head: `<p class="pitch-team${away ? ' away' : ''}">${crest(club)}<span>${h(club?.name[lang])}</span><small>${sizes.join('-')}</small>`
+    head: `<p class="pitch-team${away ? ' away' : ''}" style="${themeStyle(clubId)}">${crest(club)}<span>${h(club?.name[lang])}</span><small>${sizes.join('-')}</small>`
       + (COACHES[clubId] ? `<em class="coach">${t('coach', lang)}: ${h(COACHES[clubId])}</em>` : '') + '</p>',
-    html: `<div class="half ${away ? 'away' : 'home'}" style="--kit:${colour};--kit-ink:${dark(colour) ? '#10202f' : '#ffffff'}">${(away ? rows.reverse() : rows).join('')}</div>`,
+    html: `<div class="half ${away ? 'away' : 'home'}" style="${themeStyle(clubId)};--kit:${colour};--kit-ink:${dark(colour) ? '#10202f' : '#ffffff'}">${(away ? rows.reverse() : rows).join('')}</div>`,
   };
 }
 
@@ -69,7 +75,7 @@ function substitutes(state, match, lang) {
   };
   const row = e => {
     const club = state.clubs.find(c => c.id === e.clubId);
-    return `<li style="--kit:${hex(club?.color)}"><p>${crest(club)}<b>${h(`${e.minute}'`)}</b></p>${side(e.playerInId, 'on')}${side(e.playerId, 'off')}</li>`;
+    return `<li style="${themeStyle(e.clubId)};--kit:${hex(club?.color)}"><p>${crest(club)}<b>${h(`${e.minute}'`)}</b></p>${side(e.playerInId, 'on')}${side(e.playerId, 'off')}</li>`;
   };
   return `${plate(t('subs', lang))}<ul class="subs">${list.map(row).join('')}</ul>`;
 }

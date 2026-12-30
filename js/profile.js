@@ -1,7 +1,7 @@
 // Страница игрока и поиск.
 import { playerStats } from './domain.js';
 import { t } from './i18n.js';
-import { photo } from './photos.js';
+import { photo, bust } from './photos.js';
 import { PLAYERS } from './squads.js';
 import { THEMES, themeStyle } from './themes.js';
 import { crest, escapeHtml as h, matchCard } from './views.js';
@@ -24,7 +24,7 @@ export function playerView(state, id, lang, now) {
     .sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff));
   const words = p.name.split(' ');
   return `<div class="person p-${THEMES[p.clubId]?.pattern ?? 'plain'}" style="${themeStyle(p.clubId)}">`
-    + (p.number ? `<span class="shirt" aria-hidden="true">${h(p.number)}</span>` : '') + face(p, 256)
+    + (p.number ? `<span class="shirt" aria-hidden="true">${h(p.number)}</span>` : '') + (bust(p.id) ? `<img class="face" src="${bust(p.id)}" alt="" width="640" height="653">` : '')
     + `<div class="bio">${club ? `<a href="#/club/${h(club.id)}">${crest(club)} ${h(club.name[lang])}</a>` : ''}`
     + `<h2>${words.length > 1 ? `<small>${h(words.slice(0, -1).join(' '))}</small> ` : ''}${h(words.at(-1))}</h2><dl>${facts}</dl></div></div>`
     + `<h3>${t('season27', lang)}</h3>`

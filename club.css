@@ -102,33 +102,3 @@ body { overflow-x:clip; }
 }
 @media (prefers-reduced-motion:reduce) { .clubhead .backdrop, .tile > img { animation:none; transition:none; } }
 
-/* Расстановка в ТВ-показе: игроки стоят на поле в перспективе */
-.tv-line { background:linear-gradient(180deg, color-mix(in srgb,var(--club) 46%,#04101a), #04101a); }
-.tv-side { display:none; }
-.tv-eleven { position:relative; isolation:isolate; display:flex; flex-direction:column; justify-content:space-between; gap:2px; padding:8px 4px 12px; background:none; overflow:hidden; }
-.tv-pitch { position:absolute; z-index:-1; left:-22%; right:-22%; top:-58%; bottom:-3%; background:linear-gradient(rgba(4,16,26,0),rgba(4,16,26,.18)), url(img/pitch.svg) center/100% 100%, #1c7a45; transform:perspective(1400px) rotateX(30deg); transform-origin:50% 100%; box-shadow:0 0 0 3px rgba(255,255,255,.5); }
-.tv-row { display:flex; justify-content:space-evenly; }
-.tv-eleven > .tv-row { display:flex; justify-content:space-evenly; }
-.tv-man { flex:0 1 100px; animation:tv-man .45s cubic-bezier(.23,1,.32,1) calc(.35s + var(--n) * 55ms) both; }
-.tv-man img { width:88px; height:88px; margin-bottom:-3px; filter:drop-shadow(0 6px 8px rgba(0,0,0,.45)); }
-.tv-man .crest { width:60px; height:60px; margin:14px 0; object-fit:contain; }
-.tv-man b { display:flex; align-items:stretch; max-width:100%; padding:0 7px 0 0; gap:6px; background:var(--white); color:var(--navy); font:900 italic 16px/22px var(--display); text-transform:uppercase; clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%); }
-.tv-man b u { padding:0 6px 0 8px; background:var(--club); color:var(--ink); text-decoration:none; }
-@keyframes tv-man { from { opacity:0; transform:translateY(26px); } }
-
-@media (min-width:800px) {
-  .tv:has(.tv-line) .tv-card { width:min(1080px,94vw); }
-  .tv-line { display:grid; grid-template-columns:270px 1fr; }
-  .tv-side { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; padding:24px; background:linear-gradient(180deg,var(--club),color-mix(in srgb,var(--club) 55%,#04101a)); color:var(--ink); text-align:center; }
-  .tv-side .crest.xl { width:170px; height:170px; } .tv-side strong { font:900 italic 62px/1 var(--display); }
-  .tv-side p { margin:0; font:900 italic 27px/1.05 var(--display); } .tv-side small { display:block; font:500 16px/1.4 'Golos Text',sans-serif; }
-  .tv-eleven { height:min(690px,82vh); }
-  .tv-pitch { left:-12%; right:-12%; top:-64%; }
-  .tv-man { flex-basis:140px; } .tv-man img { width:min(116px,12.5vh); height:min(116px,12.5vh); } .tv-man b { font-size:19px; line-height:26px; }
-}
-@media (prefers-reduced-motion:reduce) { .tv-man { animation:none; } }
-/* На телефоне номер стоит над плашкой, чтобы длинные фамилии помещались целиком. */
-@media (max-width:799px) {
-  .tv-man b { position:relative; overflow:visible; max-width:none; padding:0 5px; clip-path:none; font-size:15px; line-height:20px; white-space:nowrap; }
-  .tv-man b u { position:absolute; left:0; bottom:100%; padding:0 6px; font-size:17px; line-height:21px; }
-}

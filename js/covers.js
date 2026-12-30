@@ -1,5 +1,5 @@
 // Обложки новостей: снимок из источника, а без него портрет игрока или стадион на цветах клуба.
-import { photo } from './photos.js';
+import { photo, bust } from './photos.js';
 import { HISTORY } from './history.js';
 import { THEMES, themeStyle } from './themes.js';
 import { NEWS_PHOTOS } from './newsphotos.js';
@@ -27,7 +27,7 @@ export function cover(story, state) {
   const shot = NEWS_PHOTOS[story.id];
   if (shot) return `<span class="cover shot" aria-hidden="true"><img class="view" src="img/news/${shot[0]}.webp" alt="" loading="lazy" style="object-position:${shot[3]}"></span>`;
   const { player, club } = newsSubject(story, state);
-  const face = player && photo(player.id);
+  const face = player && bust(player.id);
   const ground = !face && club && HISTORY[club.id]?.ground;
   const art = face ? `<img class="cut" src="${face}" alt="">` : ground ? `<img class="view" src="img/places/${ground}.webp" alt="" loading="lazy">` : '';
   return `<span class="cover p-${club ? THEMES[club.id]?.pattern ?? 'plain' : 'nation'}" style="${h(club ? themeStyle(club.id) : '')}" aria-hidden="true">`

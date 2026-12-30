@@ -1,4 +1,5 @@
-import { roster } from './squads.js';
+import { roster, PLAYERS } from './squads.js';
+import { bust } from './photos.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { createRestStore } from './store-rest.js';
 import { readCache, writeCache } from './cache.js';
@@ -49,8 +50,9 @@ function showPreview() {
   const [home, away] = ['kairat', 'aktobe'];
   if (!preview || !state?.clubs.some(c => c.id === home)) return;
   preview = false;
-  celebrate(goalView({ ...themed(state), players: [{ id: 'demo', name: t('example', lang) }] },
-    { event: { type: 'goal', playerId: 'demo', minute: 23 }, match: { homeId: home, awayId: away },
+  const hero = state.players.find(p => p.clubId === home && PLAYERS[p.id]?.[0] === 'FW' && bust(p.id));
+  celebrate(goalView({ ...themed(state), players: [{ ...hero, id: hero?.id ?? 'demo', name: `${hero?.name ?? ''} (${t('example', lang)})`.trim() }] },
+    { event: { type: 'goal', playerId: hero?.id ?? 'demo', minute: 23 }, match: { homeId: home, awayId: away },
       before: { home: 0, away: 0 }, after: { home: 1, away: 0 }, scorerId: home }, lang));
 }
 
