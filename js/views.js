@@ -48,7 +48,8 @@ function centre(match, goals, lang, now) {
   if (goals) {
     const minute = liveMinute(match, now);
     const note = match.status === 'live' ? (minute.kind === 'half' ? t('half', lang) : h(minute.text)) : '';
-    return `<b class="g">${goals.home}</b><i>:</i><b class="g">${goals.away}</b>${note ? `<small class="live">${note}</small>` : ''}`;
+    const over = match.status === 'finished' ? `<small class="ft">${t('ft', lang)}</small>` : '';
+    return `<b class="g">${goals.home}</b><i>:</i><b class="g">${goals.away}</b>${note ? `<small class="live">${note}</small>` : ''}${over}`;
   }
   if (match.status === 'postponed') return `<small>${t('postponed', lang)}</small>`;
   const { time } = formatKickoff(match.kickoff, lang);

@@ -299,8 +299,6 @@ a.dot { color:var(--text); text-decoration:none; }
 .feed > .block { background:var(--surface); border-radius:10px; padding:0 10px 4px; margin:0 0 12px; border:1px solid var(--line); }
 .feed > .block h2 { font-size:19px; margin:0; padding:10px 0 4px; }
 .feed > .block .day { margin:0 -10px; padding:6px 10px; background:rgba(255,255,255,.04); }
-.feed > .block a.match { grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr) 22px; gap:6px; font-size:14px; }
-.feed > .block .pin { position:static; transform:none; width:22px; }
 .pin { position:absolute; right:-4px; top:50%; transform:translateY(-50%); width:30px; height:36px; display:grid; place-items:center; color:var(--dim); font-size:17px; cursor:pointer; }
 a.match { position:relative; }
 .pin[aria-pressed=true] { color:var(--gold); }
@@ -310,6 +308,46 @@ a.match { position:relative; }
 .vote span { cursor:default; }
 .vote span b { font:900 26px/1 var(--display); }
 .vote .mine { border-color:var(--sky); }
+
+/* Эфирный стиль: скошенные плашки, наклонный шрифт, строки матчей в два этажа */
+h2, h3, .logo, .duel b, .side-team, .score, .rounds, .clubhead h2 { font-style:italic; }
+.block h2::before, .newcomers h2::before, .headlines h2::before { content:''; display:inline-block; width:5px; height:.72em; margin-right:10px; background:var(--sky); transform:skewX(-14deg); }
+.block h2.live::before { background:var(--live); }
+
+.match { grid-template-columns:46px minmax(0,1fr) 30px 26px; grid-template-rows:auto auto; gap:4px 8px; padding:9px 0; min-height:64px; }
+.match .team { grid-column:2; flex-direction:row; text-align:left; font-size:14px; }
+.match .team.home { grid-row:1; flex-direction:row; text-align:left; }
+.match .team.away { grid-row:2; }
+.match .crest { width:21px; height:21px; }
+.match .shield { font-size:8px; }
+.match .mark { grid-column:3; grid-row:1 / 3; flex-direction:column; flex-wrap:nowrap; justify-content:center; align-items:center; gap:4px; }
+.match .mark b { font:900 22px/1 var(--display); }
+.match .mark b.g + i { display:none; }
+.match .mark .time, .match .mark > i:only-child, .match .mark > small { position:absolute; left:0; top:50%; transform:translateY(-50%); width:46px; text-align:center; }
+.match .mark b.time { font-size:19px; }
+.match::after { content:''; position:absolute; left:50px; top:12px; bottom:12px; width:1px; background:var(--line); }
+.match .pin { grid-column:4; grid-row:1 / 3; position:static; transform:none; width:26px; }
+.match .mark .ft { font-size:11px; color:var(--dim); }
+
+.countdown, .hero { padding:30px 12px 30px; background:
+  linear-gradient(0deg, var(--bg) 0, transparent 60%),
+  repeating-linear-gradient(115deg, rgba(255,255,255,.045) 0 2px, transparent 2px 13px),
+  linear-gradient(115deg, var(--home) 0 36%, transparent 36.2% 38%, var(--home) 38.2% 39.5%, #0b1826 39.7% 60.3%, var(--away) 60.5% 61.8%, transparent 62% 63.8%, var(--away) 64%); }
+.countdown::after { content:none; }
+.duel { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:6px; }
+.duel b { font-size:clamp(28px,8.5vw,48px); text-transform:uppercase; text-shadow:0 3px 12px rgba(0,0,0,.6); }
+.side-team { text-transform:uppercase; text-shadow:0 3px 12px rgba(0,0,0,.6); }
+.duel i { opacity:1; }
+.duel i.now, .hero .score { display:inline-block; transform:skewX(-10deg); background:#fff; color:#0a1420; padding:6px 14px 8px; border-bottom:4px solid var(--gold); font:900 italic 50px/1 var(--display); white-space:nowrap; box-shadow:0 10px 24px rgba(0,0,0,.4); }
+.onair p em, .hero.live .mid small { display:inline-block; transform:skewX(-10deg); background:var(--live); color:#fff; padding:3px 14px; border-radius:0; font:900 18px/1.2 var(--display); font-style:italic; }
+
+.chips { gap:8px; border-bottom:0; padding-bottom:2px; }
+.chips a { padding:7px 15px; border:0; border-radius:999px; background:var(--surface); font-size:14px; margin:0; }
+.chips a.on { background:var(--text); color:#0a1420; }
+.rounds { background:var(--surface); border-radius:999px; margin-bottom:12px; }
+.tabs a.on { color:var(--sky); }
+
+.countdown.onair .duel i.now { align-self:center; color:#0a1420; font-size:46px; opacity:1; }
 
 /* Компьютер и планшет */
 @media (min-width:800px) {
