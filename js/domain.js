@@ -18,7 +18,7 @@ function compareRows(a, b, names) {
     || names.get(a.clubId).localeCompare(names.get(b.clubId), 'ru');
 }
 
-export function standings(clubs, matches, events) {
+export function standings(clubs, matches, events, side) {
   const rows = new Map(clubs.map(c => [c.id,
     { clubId: c.id, played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, gd: 0, points: 0 }]));
   for (const match of matches) {
@@ -26,7 +26,7 @@ export function standings(clubs, matches, events) {
     const { home, away } = score(match, events);
     for (const [clubId, gf, ga] of [[match.homeId, home, away], [match.awayId, away, home]]) {
       const row = rows.get(clubId);
-      if (!row) continue;
+      if (!row || (side === 'home' && clubId !== match.homeId) || (side === 'away' && clubId !== match.awayId)) continue;
       row.played += 1;
       row.gf += gf;
       row.ga += ga;
@@ -71,4 +71,42 @@ export function scorers(events, players) {
 export function headToHead(matches, match) {
   return matches.filter(m => m.id !== match.id && m.status === 'finished'
     && plays(m, match.homeId) && plays(m, match.awayId)).sort((a, b) => byKickoff(b, a));
+}
+
+// Показатели игрока: матчи и минуты по составам и заменам, остальное по событиям.
+export function playerStats(id, matches, events, lineups = []) {
+  const total = { played: 0, minutes: 0, goals: 0, assists: 0, yellow: 0, red: 0 };
+  for (const match of matches) {
+    if (match.status !== 'live' && match.status !== 'finished') continue;
+    const mine = events.filter(e => e.matchId === match.id);
+    const starts = lineups.some(l => l.matchId === match.id && l.players.includes(id));
+    const on = mine.find(e => e.type === 'sub' && e.playerInId === id);
+    const off = mine.find(e => e.type === 'sub' && e.playerId === id) ?? mine.find(e => e.type === 'red' && e.playerId === id);
+    if (starts || on) {
+      total.played += 1;
+      total.minutes += Math.max(0, (off?.minute ?? 90) - (starts ? 0 : on.minute));
+    }
+    for (const e of mine) {
+      const goal = e.type === 'goal' || e.type === 'penalty';
+      if (goal && e.playerInId === id) total.assists += 1;
+      if (e.playerId !== id) continue;
+      if (goal) total.goals += 1;
+      if (e.type === 'yellow') total.yellow += 1;
+      if (e.type === 'red') total.red += 1;
+    }
+  }
+  return total;
+}
+
+// Лидеры по событиям: кто и сколько раз.
+export function ranking(events, players, pick, limit = 10) {
+  const count = new Map();
+  for (const e of events) {
+    const id = pick(e);
+    if (id) count.set(id, (count.get(id) ?? 0) + 1);
+  }
+  return [...count].flatMap(([id, n]) => {
+    const player = players.find(p => p.id === id);
+    return player ? [{ player, n }] : [];
+  }).sort((a, b) => b.n - a.n || a.player.name.localeCompare(b.player.name, 'ru')).slice(0, limit);
 }

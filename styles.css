@@ -111,9 +111,11 @@ h2.live, small.live { color:var(--live); }
 
 /* Состав клуба: ровный список с портретами */
 .roster { list-style:none; margin:4px 0 0; padding:0; }
-.roster li { display:flex; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid var(--line); }
+.roster li { border-bottom:1px solid var(--line); }
+.roster li a { display:flex; align-items:center; gap:12px; padding:8px 0; color:var(--text); text-decoration:none; }
+.roster li.empty { border:0; }
 .roster .num { width:22px; flex:none; text-align:center; color:var(--dim); font:900 20px/1 var(--display); }
-.roster li > span { flex:1; min-width:0; font-weight:500; }
+.roster li a > span { flex:1; min-width:0; font-weight:500; }
 .roster small { color:var(--dim); font-size:13px; }
 .tick { display:flex; align-items:center; gap:12px; padding:9px 0; border-bottom:1px solid var(--line); color:var(--text); font-size:15px; }
 .tick input { width:22px; height:22px; accent-color:var(--sky); }
@@ -272,6 +274,26 @@ label { display:grid; gap:4px; color:var(--dim); font-size:13px; }
 .countdown.onair .duel { grid-template-columns:1fr auto 1fr; gap:0 6px; }
 .countdown .duel i.now { opacity:1; font:900 clamp(40px,11vw,64px)/1 var(--display); font-style:normal; color:#fff; white-space:nowrap; }
 .countdown.onair p em { font-style:normal; font-weight:600; padding:3px 12px; border-radius:99px; background:var(--live); color:#fff; }
+
+/* Игрок, поиск, цифры сезона */
+a.dot { color:var(--text); text-decoration:none; }
+.events .what a, a.who { color:var(--text); text-decoration:none; }
+.find { display:grid; place-items:center; width:40px; height:40px; flex:none; color:var(--text); }
+.find svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; }
+.person { display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; padding:8px 0 4px; }
+.person .face { width:112px; height:112px; }
+.person h2 { margin:6px 0 0; }
+.person p { margin:0; color:var(--dim); line-height:1.6; }
+.person a { display:inline-flex; align-items:center; gap:8px; color:var(--text); }
+.numbers { display:grid; grid-template-columns:repeat(3,1fr); gap:1px; margin:8px 0 16px; background:var(--line); border-radius:6px; overflow:hidden; }
+.numbers > div { display:flex; flex-direction:column; align-items:center; gap:2px; padding:12px 4px; background:var(--surface); text-align:center; }
+.numbers b { font:900 30px/1 var(--display); }
+.numbers small { color:var(--dim); font-size:12px; }
+.search { width:100%; margin:4px 0 12px; font-size:16px; }
+.roster .crest.lg { width:44px; height:44px; object-fit:contain; }
+
+/* На телефоне пометка уходит отдельной строкой, чтобы кнопки остались в шапке. */
+@media (max-width:799px) { .top header { flex-wrap:wrap; } .demo { order:1; width:100%; flex:none; } .find { margin-left:auto; } }
 
 /* Компьютер и планшет */
 @media (min-width:800px) {

@@ -1,4 +1,5 @@
-import { score, standings, form, scorers, headToHead } from './domain.js';
+import { score, standings, form, ranking, headToHead } from './domain.js';
+import { numbers } from './profile.js';
 import { formatKickoff, liveMinute, sortForList } from './time.js';
 import { t } from './i18n.js';
 import { CRESTS } from './crests.js';
@@ -61,7 +62,7 @@ const reds = (state, match, clubId) => state.events
 
 const started = match => match.status === 'live' || match.status === 'finished';
 
-function card(state, match, lang, now) {
+export function matchCard(state, match, lang, now) {
   const goals = started(match) ? score(match, state.events) : null;
   const side = (key, other) => {
     const id = match[`${key}Id`];
@@ -80,7 +81,7 @@ function byDay(state, matches, lang, now) {
     const { date } = formatKickoff(m.kickoff, lang);
     const head = date === last ? '' : `<h3 class="day">${h(date)}</h3>`;
     last = date;
-    return head + card(state, m, lang, now);
+    return head + matchCard(state, m, lang, now);
   }).join('');
 }
 
@@ -115,7 +116,7 @@ function newcomers(state, lang) {
     const club = state.clubs.find(c => c.name.ru === x.to || c.name.kz === x.to);
     const player = club && state.players.find(p => p.clubId === club.id && p.name === x.playerName);
     const src = player && photo(player.id);
-    return src ? [`<a href="#/club/${h(club.id)}" style="--kit:${color(club.color)}"><img src="${src}" alt="" loading="lazy">`
+    return src ? [`<a href="#/player/${h(player.id)}" style="--kit:${color(club.color)}"><img src="${src}" alt="" loading="lazy">`
       + `<b>${h(player.name)}</b><small>${crest(club)} ${h(club.name[lang])}</small></a>`] : [];
   }).slice(0, 14);
   return cards.length ? `<section class="newcomers"><h2><a href="#/transfers">${t('newcomers', lang)}</a></h2><div>${cards.join('')}</div></section>` : '';
@@ -251,31 +252,45 @@ function lastSeason(state, lang) {
   return `<table><thead><tr><th>#</th><th></th>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
+// Четыре списка лидеров; пока событий нет, голы и передачи показываем за прошлый сезон.
+function seasonLeaders(state, lang) {
+  const isGoal = e => e.type === 'goal' || e.type === 'penalty';
+  const lists = [['goals', e => isGoal(e) && e.playerId], ['assists', e => isGoal(e) && e.playerInId],
+    ['yellows', e => e.type === 'yellow' && e.playerId], ['reds', e => e.type === 'red' && e.playerId]];
+  const blocks = lists.map(([key, pick]) => {
+    const rows = ranking(state.events, state.players, pick).map((r, i) => `<li><b>${i + 1}</b>`
+      + `<a class="who" href="#/player/${h(r.player.id)}">${h(r.player.name)}<small>${badge(byId(state.clubs, r.player.clubId), lang)}</small></a>`
+      + `<b class="n">${r.n}</b></li>`).join('');
+    return rows ? `<section class="block leaders"><h2>${t(key, lang)}</h2><ol>${rows}</ol></section>` : '';
+  }).join('');
+  return blocks || leaders(state, lang, t('goals', lang), SCORERS_2026) + leaders(state, lang, t('assists', lang), ASSISTS_2026);
+}
+
 export function tableView(state, lang, tab) {
-  const menu = chips([['#/table', t('season27', lang), tab !== 'scorers' && tab !== '2026'],
-    ['#/table/2026', t('season26', lang), tab === '2026'], ['#/table/scorers', t('scorers', lang), tab === 'scorers']]);
+  const menu = chips([['#/table', t('season27', lang), !['scorers', '2026'].includes(tab)],
+    ['#/table/scorers', t('leaders', lang), tab === 'scorers'], ['#/table/2026', t('season26', lang), tab === '2026']]);
   if (tab === '2026') return menu + lastSeason(state, lang);
-  if (tab === 'scorers') {
-    const rows = scorers(state.events, state.players).map((r, i) => `<li><b>${i + 1}</b>`
-      + `<span class="who">${h(r.player.name)}<small>${badge(byId(state.clubs, r.player.clubId), lang)}</small></span>`
-      + `<b class="n">${r.goals}${r.penalties ? `<small>${r.penalties} ${t('ofPenalty', lang)}</small>` : ''}</b></li>`).join('');
-    return menu + (rows ? `<ol class="scorers">${rows}</ol>`
-      : leaders(state, lang, t('goals', lang), SCORERS_2026) + leaders(state, lang, t('assists', lang), ASSISTS_2026));
-  }
+  if (tab === 'scorers') return menu + seasonLeaders(state, lang);
+  const side = tab === 'home' || tab === 'away' ? tab : undefined;
+  const sides = chips([['#/table', t('all', lang), !side], ['#/table/home', t('atHome', lang), side === 'home'],
+    ['#/table/away', t('atAway', lang), side === 'away']]);
   const head = ['played', 'won', 'drawn', 'lost', 'goalsDiff', 'points', 'form']
     .map(k => `<th class="c-${k}">${t(k, lang)}</th>`).join('');
-  const body = standings(state.clubs, state.matches, state.events).map((r, i) =>
+  const body = standings(state.clubs, state.matches, state.events, side).map((r, i) =>
     `<tr><td>${i + 1}</td><td><a href="#/club/${h(r.clubId)}">${badge(byId(state.clubs, r.clubId), lang)}</a></td>`
     + `<td>${r.played}</td><td class="c-won">${r.won}</td><td class="c-drawn">${r.drawn}</td><td class="c-lost">${r.lost}</td>`
     + `<td>${r.gf}:${r.ga}</td><td><b>${r.points}</b></td><td class="c-form">${formDots(state, r.clubId, lang)}</td></tr>`).join('');
-  return `${menu}<table><thead><tr><th>#</th><th></th>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  return `${menu}${sides}<table><thead><tr><th>#</th><th></th>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
 const ICONS = { goal: '⚽', penalty: '⚽', own_goal: '⚽', yellow: '<em class="yc"></em>', red: '<em class="rc"></em>', sub: '⇄' };
 
 // Ход матча по таймам: у каждого тайма свой счёт.
 function timeline(state, match, lang) {
-  const name = pid => h(byId(state.players, pid)?.name ?? '');
+  const name = pid => {
+    const p = byId(state.players, pid);
+    return p ? `<a href="#/player/${h(p.id)}">${h(p.name)}</a>` : '';
+  };
   const events = state.events.filter(e => e.matchId === match.id).sort((a, b) => a.minute - b.minute);
   if (!events.length) return '';
   const row = e => {
@@ -312,7 +327,7 @@ export function matchView(state, id, lang, now, tab) {
   if (!match) return notFound(lang);
   const lineups = pitch(state, match, lang);
   const events = timeline(state, match, lang);
-  const meetings = headToHead(state.matches, match).map(m => card(state, m, lang, now)).join('');
+  const meetings = headToHead(state.matches, match).map(m => matchCard(state, m, lang, now)).join('');
   const forms = [match.homeId, match.awayId].map(cid =>
     `<li>${badge(byId(state.clubs, cid), lang)} ${formDots(state, cid, lang)}</li>`).join('');
   const history = `<h3>${t('form', lang)}</h3><ul class="forms">${forms}</ul>`
@@ -333,7 +348,7 @@ export function clubsView(state, lang, favorites = []) {
   return tiles(state.clubs, lang, favorites);
 }
 
-export function clubView(state, id, lang, now = new Date(), favorites = []) {
+export function clubView(state, id, lang, now = new Date(), favorites = [], tab = 'overview') {
   const club = byId(state.clubs, id);
   if (!club) return notFound(lang);
   const on = favorites.includes(id);
@@ -345,8 +360,8 @@ export function clubView(state, id, lang, now = new Date(), favorites = []) {
   const person = p => {
     const age = PLAYERS[p.id]?.[1];
     const src = photo(p.id);
-    return `<li>${src ? `<img class="face" src="${src}" alt="" loading="lazy" width="44" height="44">` : '<i class="face none"></i>'}`
-      + `<b class="num">${p.number || ''}</b><span>${h(p.name)}</span>${age ? `<small>${age}</small>` : ''}</li>`;
+    return `<li><a href="#/player/${h(p.id)}">${src ? `<img class="face" src="${src}" alt="" loading="lazy" width="44" height="44">` : '<i class="face none"></i>'}`
+      + `<b class="num">${p.number || ''}</b><span>${h(p.name)}</span>${age ? `<small>${age}</small>` : ''}</a></li>`;
   };
   const group = (pos, title) => {
     const list = own.filter(p => (PLAYERS[p.id]?.[0] ?? 'other') === pos).sort((x, y) => (x.number || 999) - (y.number || 999));
@@ -354,18 +369,29 @@ export function clubView(state, id, lang, now = new Date(), favorites = []) {
   };
   const squad = group('GK', t('gk', lang)) + group('DF', t('df', lang)) + group('MF', t('mf', lang)) + group('FW', t('fw', lang)) + group('other', t('squad', lang));
   const info = CLUB_INFO[id];
-  const last = TABLE_2026.findIndex(r => r[0] === id);
+  const before = TABLE_2026.findIndex(r => r[0] === id);
   const fact = (label, value) => value ? `<div><small>${label}</small><span>${value}</span></div>` : '';
   const facts = `<div class="facts">${fact(t('coach', lang), h(COACHES[id] ?? ''))}${fact(t('city', lang), h(info?.city[lang] ?? ''))}`
     + `${fact(t('stadium', lang), h(info?.stadium ?? ''))}${fact(t('capacity', lang), info?.capacity ? info.capacity.toLocaleString('ru-RU') : '')}`
-    + `${fact(t('season26', lang), last < 0 ? t('firstLeague', lang) : `${t('place', lang)} <b>${last + 1}</b>, ${t('points', lang)} <b>${TABLE_2026[last][7]}</b>`)}</div>`;
+    + `${fact(t('season26', lang), before < 0 ? t('firstLeague', lang) : `${t('place', lang)} <b>${before + 1}</b>, ${t('points', lang)} <b>${TABLE_2026[before][7]}</b>`)}</div>`;
   const mine = sortForList(state.matches.filter(m => m.homeId === id || m.awayId === id));
-  const games = mine.map(m => card(state, m, lang, now)).join('');
+  const games = list => list.map(m => matchCard(state, m, lang, now)).join('');
+  const open = ['overview', 'matches', 'squad'].includes(tab) ? tab : 'overview';
+  const menu = chips(['overview', 'matches', 'squad'].map(k => [`#/club/${h(id)}/${k}`, t(k, lang), k === open]));
+  const played = mine.filter(m => m.status === 'finished');
+  const conceded = played.map(m => score(m, state.events)[m.homeId === id ? 'away' : 'home']);
+  const record = numbers([[row.played, t('matches', lang)], [row.won, t('wins', lang)], [row.drawn, t('draws', lang)], [row.gf, t('scored', lang)],
+    [row.ga, t('conceded', lang)], [conceded.filter(n => n === 0).length, t('clean', lang)]]);
+  const next = mine.filter(m => m.status === 'live' || m.status === 'scheduled').slice(0, 1);
+  const last = played.slice(-3).reverse();
+  const body = open === 'squad'
+    ? (squad ? `${squad}<p class="note">${t('squadNote', lang)} ${t('photoSource', lang)}</p>` : empty(lang))
+    : open === 'matches' ? games(mine) || empty(lang)
+    : summary + record + (next.length ? `<h3>${t('nextMatch', lang)}</h3>${games(next)}` : '')
+      + (last.length ? `<h3>${t('results', lang)}</h3>${games(last)}` : '') + facts;
   return `<div class="clubhead" style="--home:${color(club.color)};--ink:${ink(color(club.color))}"><span class="mark-bg" aria-hidden="true">${crest(club, 'xl')}</span>${crest(club, 'xl')}<h2>${h(club.name[lang])}</h2></div>`
     + `<button class="fav" data-fav="${h(id)}" aria-pressed="${on}">${on ? '★' : '☆'} ${t(on ? 'favorited' : 'favorite', lang)}</button>`
-    + facts + summary + `<h3>${t('squad', lang)}</h3>`
-    + (squad ? `${squad}<p class="note">${t('squadNote', lang)} ${t('photoSource', lang)}</p>` : empty(lang))
-    + `<h3>${t('matches', lang)}</h3>${games || empty(lang)}`;
+    + menu + body;
 }
 
 export function newsView(state, lang) {

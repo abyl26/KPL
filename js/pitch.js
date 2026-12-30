@@ -47,7 +47,7 @@ function team(state, match, clubId, lang, meta, away) {
     const face = photo(p.id);
     const circle = face ? `<img class="face" src="${face}" alt="" width="46" height="46">` : `<b>${p.number || h(surname(p)[0])}</b>`;
     const number = face && p.number ? `<i>${p.number}</i> ` : '';
-    return `<div class="dot" style="--n:${n++}">${circle}${marks(events, p.id)}<span>${number}${h(short(p))}</span></div>`;
+    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:${n++}">${circle}${marks(events, p.id)}<span>${number}${h(short(p))}</span></a>`;
   };
   const rows = [[keeper], ...lines].map(line => `<div class="line">${line.map(dot).join('')}</div>`);
   return {

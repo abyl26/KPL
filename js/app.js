@@ -3,6 +3,7 @@ import { createRestStore } from './store-rest.js';
 import { readCache, writeCache } from './cache.js';
 import { t } from './i18n.js';
 import * as views from './views.js';
+import { playerView, searchView, searchResults } from './profile.js';
 import { newGoals, goalView, createGoalShow } from './goals.js';
 import { demoState } from './demo.js';
 
@@ -13,6 +14,7 @@ const $ = id => document.getElementById(id);
 let lang = localStorage.getItem('kpl-lang') === 'kz' ? 'kz' : 'ru';
 let shown = '';
 let shownHash = null;
+let query = '';
 // Сначала показываем то, что видели в прошлый раз, и тут же обновляем.
 let state = SUPABASE_URL ? readCache(localStorage) : null;
 let stale = state !== null;
@@ -73,7 +75,9 @@ function render() {
     table: () => views.tableView(data, lang, id),
     match: () => views.matchView(data, id, lang, now, tab),
     clubs: () => views.clubsView(data, lang, favorites),
-    club: () => views.clubView(data, id, lang, now, favorites),
+    club: () => views.clubView(data, id, lang, now, favorites, tab),
+    player: () => playerView(data, id, lang, now),
+    search: () => searchView(lang),
     news: () => views.newsView(data, lang),
     transfers: () => views.transfersView(data, id, lang),
   };
@@ -87,6 +91,11 @@ function render() {
     $('app').innerHTML = html;
     shown = html;
   }
+  // Поиск переписывает только список, чтобы поле ввода не теряло набранное.
+  if (page === 'search') {
+    $('q').value = query;
+    $('found').innerHTML = searchResults(data, query, lang);
+  }
   document.documentElement.lang = lang === 'kz' ? 'kk' : 'ru';
   $('lang').textContent = lang === 'ru' ? 'ҚАЗ' : 'РУС';
 }
@@ -96,6 +105,11 @@ $('lang').addEventListener('click', () => {
   localStorage.setItem('kpl-lang', lang);
   render();
 });
+$('app').addEventListener('input', e => {
+  if (e.target.id !== 'q') return;
+  query = e.target.value;
+  $('found').innerHTML = searchResults(visible(), query, lang);
+});
 $('app').addEventListener('click', e => {
   const id = e.target.closest('[data-fav]')?.dataset.fav;
   if (!id) return;
@@ -104,8 +118,9 @@ $('app').addEventListener('click', e => {
   render();
 });
 addEventListener('hashchange', e => {
-  const match = url => url.split('#/match/')[1]?.split('/')[0];
-  if (!match(e.newURL) || match(e.newURL) !== match(e.oldURL)) scrollTo(0, 0);
+  // Переключение вкладок того же матча или клуба не прыгает наверх.
+  const same = url => /#\/(match|club)\/[^/]+/.exec(url)?.[0];
+  if (!same(e.newURL) || same(e.newURL) !== same(e.oldURL)) scrollTo(0, 0);
   render();
 });
 setInterval(render, 15000);
