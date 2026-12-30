@@ -5,7 +5,7 @@ const theme = (main, deep, accent, pattern, facts = {}) => ({ main, deep, accent
 
 export const THEMES = {
   aktobe: theme('#c8102e', '#2a070d', '#ff5b6e', 'rays', { titles: 5, cups: 2, site: 'https://fc-aktobe.kz' }),
-  altai: theme('#14336b', '#071430', '#ff5a78', 'peaks', { site: 'https://fcaltai.kz' }),
+  altai: theme('#14336b', '#071430', '#ff5a78', 'peaks'),
   astana: theme('#0099b0', '#04303a', '#35d6ea', 'swoosh', { founded: 2009, titles: 7, cups: 3, site: 'https://fcastana.kz' }),
   atyrau: theme('#108a43', '#062b17', '#45d37c', 'stripes', { founded: 1980, cups: 1 }),
   elimai: theme('#00684a', '#04271d', '#e3b96a', 'rings', { founded: 2022, site: 'https://fcelimai.kz' }),
