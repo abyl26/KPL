@@ -1,8 +1,11 @@
 import { score } from './domain.js';
 import { crest, escapeHtml as h } from './views.js';
 import { t } from './i18n.js';
-import { bust } from './photos.js';
-import { frame, scene, strip } from './tv.js';
+import { bust, figure } from './photos.js';
+import { ART } from './clubart.js';
+import { themeStyle } from './themes.js';
+import { light } from './plate.js';
+import { frame, scene } from './tv.js';
 
 const SCORING = ['goal', 'penalty', 'own_goal'];
 const FRESH_MS = 5 * 60000; // часы телефона с вводом и зрителя могут немного расходиться
@@ -42,36 +45,39 @@ export function newMoments(prev, next, now) {
   return [...newGoals(prev, next, now), ...cards].sort((a, b) => Date.parse(a.event.createdAt) - Date.parse(b.event.createdAt));
 }
 
-const person = (state, id, way = '') => {
-  const p = state.players.find(x => x.id === id);
-  const src = bust(id);
-  return `<div class="who-card ${way}">${src ? `<img src="${src}" alt="">` : '<i></i>'}<b>${p?.number || ''}</b><span>${h(p?.name ?? '')}</span></div>`;
-};
+// Кадр во весь экран: знак клуба сзади, крупный игрок, снизу имя и счёт.
+const digit = (before, after) => before === after ? `<b>${after}</b>` : `<b class="flip"><i>${before}</i><i>${after}</i></b>`;
+function scoreline(state, match, middle, lang) {
+  const side = id => { const c = state.clubs.find(x => x.id === id); return `<span>${crest(c)}<b>${h(c?.name[lang] ?? '?')}</b></span>`; };
+  return `<div class="hit-score">${side(match.homeId)}<strong>${middle}</strong>${side(match.awayId)}</div>`;
+}
+const portrait = p => bust(p?.id) ? `<img src="${bust(p.id)}" alt="" width="640" height="653">` : figure('', p?.number || '');
+function hit(club, minute, title, inner, lang) {
+  const art = ART[club?.id];
+  return `<div class="hit" data-look="${art?.look ?? 'left'}" style="${themeStyle(club?.id)};--on:${light(club?.color) ? '#0a1420' : '#ffffff'}">`
+    + (art ? `<svg class="hit-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="${art.mark}"/></svg>` : '')
+    + `<header>${crest(club)}<b>${title || h(club?.name[lang] ?? '')}</b><em>${minute}&#39;</em></header>${inner}</div>`;
+}
+const nameRow = (p, note = '') => p ? `<p class="hit-name" style="--long:${Math.max(p.name.length, 12)}">${p.number ? `<i>${p.number}</i>` : ''}<b>${h(p.name)}</b>${note}</p>` : '';
 
-// Замены и карточки: та же рамка лиги, что у гола.
+// Замены и карточки: тот же кадр, что у гола.
 export function momentView(state, moment, lang) {
   if (moment.before) return goalView(state, moment, lang);
-  const { event, match } = moment;
-  const club = state.clubs.find(c => c.id === event.clubId);
-  const sub = event.type === 'sub';
-  const goals = match && score(match, state.events);
-  return frame(sub ? 'swap' : 'booking', club?.color, `${sub ? '' : `<i class="card-shape ${event.type}"></i>`}${t(`${event.type}Title`, lang)}`, `${event.minute}'`,
-    `<div class="moment-people">${sub ? person(state, event.playerInId, 'in') + person(state, event.playerId, 'out') : person(state, event.playerId)}</div>`,
-    match ? strip(state, match, `${goals.home} : ${goals.away}`, lang) : `<p class="moment-club">${crest(club)}${h(club?.name[lang] ?? '')}</p>`, scene(event.clubId));
+  const { event, match } = moment, find = id => state.players.find(p => p.id === id);
+  const club = state.clubs.find(c => c.id === event.clubId), sub = event.type === 'sub', title = t(`${event.type}Title`, lang);
+  const goals = match && score(match, state.events), foot = match ? scoreline(state, match, `${goals.home}<b>:</b>${goals.away}`, lang) : '';
+  const man = (p, way, label) => `<figure class="hit-man ${way}">${portrait(p)}<figcaption><small>${t(label, lang)}</small>${nameRow(p)}</figcaption></figure>`;
+  const body = sub ? `<div class="hit-pair">${man(find(event.playerInId), 'in', 'cameOn')}${man(find(event.playerId), 'out', 'wentOff')}</div>${foot}`
+    : `<div class="hit-stage">${portrait(find(event.playerId))}<strong class="shout small"><i class="card-shape ${event.type}"></i>${title}</strong></div><div class="hit-low">${nameRow(find(event.playerId))}${foot}</div>`;
+  return frame(sub ? 'swap' : 'booking', club?.color, title, `${event.minute}'`, hit(club, event.minute, sub ? title : '', body, lang), '', scene(event.clubId));
 }
 
-const digit = (before, after) => before === after ? `<b>${after}</b>`
-  : `<b class="flip"><i>${before}</i><i>${after}</i></b>`;
-
 export function goalView(state, { event, match, before, after, scorerId }, lang) {
-  const scorer = state.clubs.find(c => c.id === scorerId);
-  const player = state.players.find(p => p.id === event.playerId);
-  const src = bust(player?.id);
-  const kind = event.type === 'goal' ? '' : `<small>${t(event.type, lang)}</small>`;
-  return frame('strike', scorer?.color, h(scorer?.name[lang] ?? ''), `${event.minute}'`,
-    `<div class="tv-strike">${crest(scorer, 'xl')}<strong>ГОЛ!</strong>${src ? `<img src="${src}" alt="">` : ''}</div>`
-    + (player ? `<p class="tv-name">${player.number ? `<i>${player.number}</i>` : ''}<b>${h(player.name)}</b>${kind}</p>` : ''),
-    strip(state, match, `<span class="nums">${digit(before.home, after.home)}<b>:</b>${digit(before.away, after.away)}</span>`, lang), scene(scorerId));
+  const club = state.clubs.find(c => c.id === scorerId), player = state.players.find(p => p.id === event.playerId);
+  const note = event.type === 'goal' ? '' : `<small>${t(event.type, lang)}</small>`;
+  return frame('strike', club?.color, h(club?.name[lang] ?? ''), `${event.minute}'`,
+    hit(club, event.minute, '', `<div class="hit-stage">${player ? portrait(player) : ''}<strong class="shout">ГОЛ!</strong></div>`
+      + `<div class="hit-low">${nameRow(player, note)}${scoreline(state, match, `${digit(before.home, after.home)}<b>:</b>${digit(before.away, after.away)}`, lang)}</div>`, lang), '', scene(scorerId));
 }
 
 // Показывает голы по очереди; касание убирает текущий.

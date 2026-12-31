@@ -1,0 +1,99 @@
+/* Кадры во весь экран: гол, замена, карточка, заставка и итог матча */
+:is(.on-strike,.on-swap,.on-booking,.on-duel,.on-score) { padding:0; }
+:is(.on-strike,.on-swap,.on-booking,.on-duel,.on-score) .tv-card { width:100% !important; max-width:none; height:100%; }
+:is(.on-strike,.on-swap,.on-booking,.on-duel,.on-score) .tv-card > .plate { display:none; }
+/* Живое фото вместо заливки: цвет клуба остаётся в деталях */
+:is(.on-strike,.on-swap,.on-booking,.on-duel,.on-score) .tv-scene i { background:var(--deep); }
+:is(.on-duel,.on-score) .tv-scene img { opacity:.9; filter:none; mix-blend-mode:normal; }
+:is(.on-strike,.on-swap,.on-booking) .tv-scene img { opacity:.5; filter:blur(3px) saturate(.9); mix-blend-mode:normal; transform:scale(1.04); }
+:is(.on-duel,.on-score) .tv-scene i::after { background:linear-gradient(180deg,rgba(3,9,15,.42),rgba(3,9,15,.5) 45%,rgba(3,9,15,.94)), linear-gradient(0deg,color-mix(in srgb,var(--main) 30%,transparent),transparent 70%); }
+:is(.on-strike,.on-swap,.on-booking) .tv-scene i::after { background:linear-gradient(180deg,rgba(3,9,15,.55),rgba(3,9,15,.35) 40%,rgba(3,9,15,.95) 88%); }
+
+.hit { position:relative; display:flex; flex-direction:column; height:100%; overflow:hidden; color:#fff; }
+.hit::before { content:''; position:absolute; inset:30% 0 0; background:linear-gradient(180deg,var(--main),var(--deep) 70%); clip-path:polygon(0 22%,100% 0,100% 100%,0 100%); animation:beam-up .5s cubic-bezier(.16,1,.3,1) both; }
+.hit[data-look=right]::before { clip-path:polygon(0 0,100% 22%,100% 100%,0 100%); } .hit[data-look=center]::before { clip-path:polygon(0 18%,50% 0,100% 18%,100% 100%,0 100%); } .hit[data-look=trio]::before { clip-path:polygon(0 0,50% 18%,100% 0,100% 100%,0 100%); }
+@keyframes beam-up { from { transform:translateY(100%); } }
+.hit-mark { position:absolute; left:50%; top:6vh; width:min(100vw,78vh); height:min(100vw,78vh); translate:-50% 0; fill:var(--accent-club); opacity:.16; animation:mark-in .8s cubic-bezier(.16,1,.3,1) both; }
+@keyframes mark-in { from { opacity:0; transform:scale(1.4); } }
+.hit > header { box-sizing:border-box; width:100%; max-width:none; margin:0; position:relative; z-index:3; display:flex; align-items:center; gap:12px; padding:max(18px,env(safe-area-inset-top)) 18px 0; font:700 24px/1.1 var(--display); }
+.hit > header .crest { width:54px; height:54px; } .hit > header em { margin-left:auto; padding:8px 14px; border-radius:9px; background:#fff; color:#0a1420; font:700 24px/1 var(--display); font-variant-numeric:tabular-nums; }
+.hit-stage { position:relative; z-index:1; flex:1; min-height:0; }
+.hit-stage > :is(img,.figure) { position:absolute; left:50%; bottom:0; height:min(98%,112vw); width:auto; aspect-ratio:640/653; translate:-50% 0; filter:drop-shadow(0 14px 34px rgba(0,0,0,.5)); animation:man-up .6s cubic-bezier(.16,1,.3,1) .12s both; }
+@keyframes man-up { from { opacity:0; transform:translateY(60px); } }
+.hit-stage::after { content:''; position:absolute; inset:auto 0 0; height:46%; background:linear-gradient(0deg,rgba(3,9,15,.92),transparent); }
+.shout { position:absolute; z-index:2; left:0; right:0; bottom:2%; color:#fff; text-align:center; font:700 min(31vw,24vh)/.86 var(--display); letter-spacing:-.04em; text-shadow:0 10px 40px rgba(0,0,0,.55); animation:shout .5s cubic-bezier(.16,1,.3,1) .3s both; }
+@keyframes shout { from { opacity:0; transform:scale(1.5); } }
+.shout.small { display:flex; align-items:center; justify-content:center; gap:18px; padding:0 18px; font-size:min(10.5vw,60px); line-height:1; letter-spacing:-.02em; }
+.shout .card-shape.yellow { background:#ffd21f; } .shout .card-shape.red { background:#e5283c; }
+.shout .card-shape { flex:none; width:46px; height:64px; border-radius:7px; box-shadow:0 10px 26px rgba(0,0,0,.45); transform:rotate(8deg); }
+.hit-low { position:relative; z-index:3; background:rgba(3,9,15,.94); }
+.hit-name { display:flex; align-items:center; gap:12px; margin:0; padding:14px 18px; color:#fff; font:700 min(30px,calc(80vw / (var(--long) * .62)))/1.1 var(--display); }
+.hit-name i { color:var(--accent-club); font-style:normal; } .hit-name small { margin-left:auto; font:600 16px/1.2 var(--display); color:#c9d5de; }
+.hit-score { position:relative; z-index:3; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; padding:14px 14px max(20px,env(safe-area-inset-bottom)); background:#fff; color:#0a1420; }
+.hit-score > span { display:flex; flex-direction:column; align-items:center; gap:5px; min-width:0; font:700 16px/1.1 var(--display); text-align:center; } .hit-score .crest { width:48px; height:48px; }
+.hit-score > strong { display:flex; align-items:center; gap:.12em; font:700 60px/64px var(--display); font-variant-numeric:tabular-nums; } .hit-score .flip { height:64px; } .hit-score .flip i { height:64px; line-height:64px; }
+
+/* Замена: кто вышел и кто ушёл */
+.hit-pair { position:relative; z-index:1; flex:1; min-height:0; display:grid; grid-template-rows:1fr 1fr; margin-top:6px; }
+.hit-man { position:relative; min-width:0; margin:0; display:flex; flex-direction:column; justify-content:flex-end; animation:man-up .55s cubic-bezier(.16,1,.3,1) .1s both; } .hit-man.out { animation-delay:.24s; }
+.hit-man > :is(img,.figure) { position:absolute; left:50%; bottom:82px; height:min(calc(100% - 82px),92vw); width:auto; aspect-ratio:640/653; translate:-50% 0; filter:drop-shadow(0 12px 24px rgba(0,0,0,.45)); } .hit-man.out > :is(img,.figure) { filter:grayscale(.75) brightness(.72); }
+.hit-man figcaption { position:relative; height:82px; padding:9px 18px 0; box-sizing:border-box; background:rgba(3,9,15,.94); border-top:5px solid #23b26d; text-align:left; } .hit-man.out figcaption { border-color:#8a9bab; }
+.hit-man small { font:600 16px/1.2 var(--display); color:#4fd694; } .hit-man.out small { color:#b9c6d1; } .hit-man .hit-name { gap:10px; padding:4px 0 0; font-size:min(27px,calc(74vw / (var(--long) * .7))); white-space:nowrap; }
+
+/* Заставка и итог матча */
+.on-duel .tv-card, .on-score .tv-card { display:flex; flex-direction:column; justify-content:center; }
+:is(.on-duel,.on-score) :is(.tv-duel,.tv-final) { display:grid; grid-template-columns:1fr 1fr; align-items:start; gap:34px 12px; padding:0 14px; color:#fff; } :is(.on-duel,.on-score) :is(.tv-duel,.tv-final) > strong { grid-area:2/1/3/3; justify-self:center; }
+:is(.tv-duel,.tv-final) > span { display:flex; flex-direction:column; align-items:center; gap:14px; min-width:0; text-align:center; }
+:is(.on-duel,.on-score) .crest.xl { width:min(36vw,34vh); height:min(36vw,34vh); filter:drop-shadow(0 14px 34px rgba(0,0,0,.5)); }
+:is(.on-duel,.on-score) :is(.tv-duel,.tv-final) span b { font-size:min(7vw,64px); line-height:1.05; }
+.tv-duel > strong { display:grid; gap:6px; padding:14px 16px; border-radius:12px; background:#fff; color:#0a1420; font:700 min(8vw,40px)/1.05 var(--display); text-align:center; white-space:nowrap; } .tv-duel > strong::before, .tv-duel > strong::after { content:none; } .tv-duel > strong small { font:600 min(4.8vw,22px)/1.1 var(--display); color:#43586a; }
+.on-score .tv-final > strong { padding:12px 18px; border-radius:12px; background:#fff; color:#0a1420; font:700 min(20vw,110px)/1 var(--display); white-space:nowrap; }
+.duel-place { display:grid; justify-items:center; gap:9px; font:600 17px/1.2 var(--display); } .duel-form { display:flex; gap:5px; } .duel-form u { width:12px; height:12px; border-radius:50%; background:#7b8b99; } .duel-form .W { background:#23b26d; } .duel-form .L { background:#d8384a; }
+.duel-ground { position:absolute; left:0; right:0; bottom:max(34px,6vh); margin:0; color:#fff; font:600 min(4.6vw,28px)/1.3 var(--display); text-align:center; }
+
+@media (min-width:800px) {
+  .hit::before { inset:0 0 0 46%; clip-path:polygon(22% 0,100% 0,100% 100%,0 100%); } .hit[data-look]::before { clip-path:polygon(22% 0,100% 0,100% 100%,0 100%); } .hit[data-look=right]::before { clip-path:polygon(0 0,100% 0,100% 100%,22% 100%); } .hit[data-look=center]::before { clip-path:polygon(18% 0,100% 0,100% 100%,18% 100%,0 50%); } .hit[data-look=trio]::before { clip-path:polygon(0 0,100% 0,100% 100%,0 100%,16% 50%); }
+  @keyframes beam-up { from { transform:translateX(100%); } }
+  .hit-mark { left:72%; top:8vh; width:84vh; height:84vh; }
+  .hit > header { padding:5vh 5vw 0; gap:20px; font-size:42px; justify-content:flex-start; } .hit > header .crest { width:96px; height:96px; } .hit > header em { margin-left:8px; font-size:36px; padding:11px 18px; }
+  .hit-stage { position:static; } .hit-stage::after { display:none; }
+  .hit-stage > :is(img,.figure) { left:72%; height:min(92vh,56vw); }
+  .shout { left:5vw; right:auto; bottom:calc(5vh + 236px); text-align:left; font-size:min(20vw,42vh); } .shout.small { padding:0; max-width:46vw; font-size:min(5.6vw,96px); gap:30px; bottom:calc(5vh + 270px); } .shout .card-shape { width:92px; height:128px; border-radius:12px; }
+  .hit-low { width:max-content; min-width:44vw; max-width:60vw; margin:0 0 5vh 5vw; border-radius:16px; overflow:hidden; } .hit-name { padding:20px 28px; font-size:min(46px,calc(40vw / (var(--long) * .62))); gap:20px; } .hit-name small { font-size:22px; }
+  .hit-score { grid-template-columns:auto auto auto; justify-content:space-between; gap:24px; padding:16px 28px; } .hit-score > span { flex-direction:row; gap:14px; font-size:24px; } .hit-score > span:last-child { flex-direction:row-reverse; } .hit-score .crest { width:60px; height:60px; }
+  .hit-score > strong { font-size:88px; line-height:92px; } .hit-score .flip, .hit-score .flip i { height:92px; line-height:92px; }
+  .on-swap .hit::before { inset:0; clip-path:polygon(0 0,56% 0,44% 100%,0 100%); } .on-swap .hit-mark { left:26%; }
+  .hit-pair { grid-template:1fr / 1fr 1fr; margin:0; } .on-swap .hit > header { position:absolute; left:0; right:0; }
+  .hit-man > :is(img,.figure) { height:min(74vh,46vw); bottom:128px; } .hit-man figcaption { height:128px; padding:18px 5vw 0; } .hit-man small { font-size:20px; } .hit-man .hit-name { font-size:min(40px,calc(34vw / (var(--long) * .7))); padding-top:8px; gap:16px; } .hit-man .hit-name i { min-width:1.2em; }
+  .on-swap .hit-score { justify-content:center; gap:44px; } .on-swap .hit-score > strong { font-size:56px; line-height:60px; }
+  :is(.on-duel,.on-score) :is(.tv-duel,.tv-final) { grid-template-columns:1fr auto 1fr; align-items:center; gap:3vw; padding:0 6vw; } :is(.on-duel,.on-score) :is(.tv-duel,.tv-final) > strong { grid-area:auto; } .tv-duel > strong { padding:24px 34px; } .duel-place { font-size:24px; } .duel-form u { width:17px; height:17px; }
+}
+@media (prefers-reduced-motion:reduce) { .hit::before, .hit *, .hit-man { animation:none !important; } }
+
+/* Цвета: выбранное белым, числа спокойные. Красный остаётся для LIVE и голов */
+#app .chips:not(.sub) a.on, body.clubbed #app .chips:not(.sub) a.on { background:var(--white); color:var(--navy); }
+#app .rounds a, #app .side a > b:first-child { color:#b9c6d1; }
+#app .tv-play { background:var(--white); color:var(--navy); }
+
+/* Главная: тур и фильтры в одной строке */
+.listbar { display:flex; align-items:center; gap:10px; margin:14px 0 12px; }
+#app .listbar .rounds { flex:none; grid-template-columns:36px auto 36px; margin:0; background:var(--surface); } #app .listbar .rounds > * { padding:0; background:none; } #app .listbar .rounds > a { display:grid; place-items:center; height:46px; font-size:22px; }
+#app .listbar .rounds > b { min-width:60px; font-size:15px; } .listbar .rounds b small { margin-top:3px; font-size:13px; } .listbar .of { display:none; }
+#app .listbar .chips { display:flex !important; flex:1; min-width:0; margin:0; padding:0 22px 0 0; gap:6px; overflow-x:auto !important; mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent); } #app .listbar .chips a { flex:none; padding:12px 14px !important; }
+@media (min-width:800px) {
+  .listbar { justify-content:space-between; } #app .listbar .chips { order:-1; mask-image:none; } #app .listbar .rounds { grid-template-columns:44px auto 44px; } #app .listbar .rounds > b { min-width:120px; font-size:17px; } .listbar .of { display:inline; }
+}
+@media (min-width:1100px) {
+  .rail a { padding-block:9px; font-size:17px; } .rail .crest { width:30px; height:30px; grid-column:1; } .rail a { grid-template-columns:30px 1fr auto; }
+  #app .side a { font-size:16px; padding-block:9px; } #app .side a b { font-size:17px; }
+}
+@media (min-width:1400px) {
+  body:has(#app[data-page=matches]) :is(main,.top header) { max-width:1360px; } #app[data-page=matches] { grid-template-columns:240px minmax(0,1fr) 340px; gap:0 34px; }
+}
+
+/* Составы на телефоне: поле сразу под вкладками */
+@media (max-width:799px) {
+  #app[data-page=match]:has(.teams) .hero.slim { padding:10px 12px; }
+  #app[data-page=match]:has(.teams) .venue { display:none; } #app[data-page=match]:has(.teams) .place { justify-content:flex-end; }
+  .teams .field { margin-top:26px; } .teams .stand { height:24px; } .teams .stand > i { display:none; } .teams .switch { margin:0 0 8px; } .teams .switch button { min-height:44px; padding-block:8px; }
+}

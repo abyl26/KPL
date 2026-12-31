@@ -308,7 +308,7 @@ export function matchesView(state, lang, now, filter = 'all', favorites = [], mi
     const step = (j, sign) => all[j] === undefined ? '<span></span>' : `<a href="#/matches/r${all[j]}">${sign}</a>`;
     const games = state.matches.filter(m => m.round === round), days = new Set(games.map(m => formatKickoff(m.kickoff, lang).date));
     oneDay = days.size === 1;
-    picker = `<nav class="rounds">${step(i - 1, '‹')}<b>${t('round', lang)} ${round} / ${all.at(-1)}${oneDay ? `<small>${h([...days][0])}</small>` : ''}</b>${step(i + 1, '›')}</nav>`;
+    picker = `<nav class="rounds">${step(i - 1, '‹')}<b>${t('round', lang)} ${round}<span class="of"> / ${all.at(-1)}</span>${oneDay ? `<small>${h([...days][0])}</small>` : ''}</b>${step(i + 1, '›')}</nav>`;
     poster = `<button type="button" class="go round-pic" data-story="round" data-id="${round}">${t(games.every(m => m.status === 'finished') ? 'posterDone' : 'posterRound', lang)}</button>`;
   }
   if (all.length > 2 && kind === 'upcoming') {
@@ -324,7 +324,7 @@ export function matchesView(state, lang, now, filter = 'all', favorites = [], mi
   const live = list.filter(m => m.status === 'live');
   const rest = list.filter(m => m.status !== 'live');
   const rounds = [...new Set(rest.map(m => m.round))].sort((a, b) => kind === 'results' ? b - a : a - b);
-  return rail(state, lang, favorites) + '<div class="feed">' + (filter === 'all' ? top(state, lang, now, favorites, mine, stage) : '') + menu + picker + block(`★ ${t('myMatches', lang)}`, starred) + block('LIVE', live, ' class="live"')
+  return rail(state, lang, favorites) + '<div class="feed">' + (filter === 'all' ? top(state, lang, now, favorites, mine, stage) : '') + (picker ? `<div class="listbar">${picker}${menu}</div>` : menu) + block(`★ ${t('myMatches', lang)}`, starred) + block('LIVE', live, ' class="live"')
     + rounds.map(r => picker && rounds.length === 1 ? `<section class="block">${cards(rest)}</section>` : block(`${t('round', lang)} ${h(r)}`, rest.filter(m => m.round === r))).join('') + poster
     + (filter === 'all' ? (mine === null ? chooseClub(state, lang) : mine && mine !== '-' ? myClub(state, mine, lang) : '') + roundReport(state, lang) + newcomers(state, lang) + headlines(state, lang) : '') + `</div>${miniTable(state, lang)}`;
 }
