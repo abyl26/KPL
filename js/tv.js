@@ -45,8 +45,8 @@ export function tvShow(state, match, lang) {
     let n = 0;
     const man = p => { const src = bust(p.id); return `<span class="tv-man" style="--n:${n++}">${src ? `<img src="${src}" alt="">` : crest(club)}<b>${p.number ? `<u>${p.number}</u>` : ''}${h(p.name.split(' ').at(-1))}</b></span>`; };
     slides.push(frame('eleven', club.color, `${crest(club)}${h(club.name[lang])}`, sizes.join('-'),
-      `<div class="tv-line" data-look="${ART[club.id]?.look ?? 'left'}" style="${themeStyle(club.id)}">${ART[club.id] ? `<svg class="tv-sign" viewBox="0 0 24 24" aria-hidden="true"><path d="${ART[club.id].mark}"/></svg>` : ''}`
-      + `<div class="tv-side">${crest(club, 'xl')}${ART[club.id] ? `<em>${h(ART[club.id].motto[lang])}</em>` : ''}<strong>${sizes.join('-')}</strong>${COACHES[club.id] ? `<p><small>${t('coach', lang)}</small>${h(COACHES[club.id])}</p>` : ''}</div>`
+      `<div class="tv-line" data-look="${ART[club.id]?.look ?? 'left'}" style="${themeStyle(club.id)}">`
+      + `<div class="tv-side">${crest(club, 'xl')}<h2>${h(club.name[lang])}</h2>${ART[club.id] ? `<em>${h(ART[club.id].motto[lang])}</em>` : ''}<strong>${sizes.join('-')}</strong>${COACHES[club.id] ? `<p><small>${t('coach', lang)}</small>${h(COACHES[club.id])}</p>` : ''}</div>`
       + `<div class="tv-eleven">${[...lines].reverse().concat([[keeper]]).map(l => `<div class="tv-row" style="--fit:${fit(l.map(p => p.name.split(' ').at(-1)))}">${l.map(man).join('')}</div>`).join('')}</div></div>`, '', scene(club.id)));
   }
   const goals = score(match, state.events);

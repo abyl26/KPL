@@ -402,13 +402,13 @@ export function clubView(state, id, lang, now = new Date(), favorites = [], tab 
   const own = state.players.filter(p => p.clubId === id);
   const person = p => {
     const age = PLAYERS[p.id]?.[1];
-    const src = photo(p.id);
+    const src = bust(p.id), [first, ...rest] = p.name.split(' ');
     return `<li><a href="#/player/${h(p.id)}">${src ? `<img class="face" src="${src}" alt="" loading="lazy" width="44" height="44">` : '<i class="face none"></i>'}`
-      + `<b class="num">${p.number || ''}</b><span>${h(p.name)}</span>${age ? `<small>${age}</small>` : ''}</a></li>`;
+      + `<b class="num">${p.number || ''}</b><span>${rest.length ? `<small>${h(first)}</small>${h(rest.join(' '))}` : h(first)}</span>${age ? `<small>${age}</small>` : ''}</a></li>`;
   };
   const group = (pos, title) => {
     const list = own.filter(p => (PLAYERS[p.id]?.[0] ?? 'other') === pos).sort((x, y) => (x.number || 999) - (y.number || 999));
-    return list.length ? `<section class="block squad"><h2>${title}</h2><ul class="roster" style="--kit:${color(byId(state.clubs, id)?.color)}">${list.map(person).join('')}</ul></section>` : '';
+    return list.length ? `<section class="block squad"><h2>${title}</h2><ul class="roster" style="--kit:${color(byId(state.clubs, id)?.color)};${themeStyle(id)}">${list.map(person).join('')}</ul></section>` : '';
   };
   const squad = group('GK', t('gk', lang)) + group('DF', t('df', lang)) + group('MF', t('mf', lang)) + group('FW', t('fw', lang)) + group('other', t('squad', lang));
   const info = CLUB_INFO[id];

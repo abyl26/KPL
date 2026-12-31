@@ -13,7 +13,7 @@ const surname = p => p.name.split(' ').at(-1);
 const short = p => { const words = p.name.split(' '); return words.length > 1 ? `${words[0][0]}. ${words.at(-1)}` : p.name; };
 
 // На телефоне буквы в ряду уменьшаются под самую длинную фамилию.
-export const fit = names => Math.max(.55, Math.min(1, Math.round((327 / names.length - 32) / (Math.max(...names.map(x => x.length)) * 7.3) * 100) / 100));
+export const fit = names => Math.max(.62, Math.min(1, Math.round((343 / names.length - 6) / (Math.max(...names.map(x => x.length)) * 7.3) * 100) / 100));
 
 // Линии от защиты к атаке: по выбранной расстановке, а без неё по позициям игроков.
 export function arrange(list, formation, meta) {

@@ -1,37 +1,37 @@
 /* Эфирная графика КПЛ. Одна форма для всего: скошенный знак лиги, белая плашка, цвет клуба. */
-:root { --cut:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%); --white:#f4f7f9; --navy:#0a1420; }
-.tv-mark { flex:none; padding:8px 20px 8px 18px; background:var(--gold); color:var(--navy); font:900 italic 20px/1 var(--display); clip-path:var(--cut); }
-.plate { display:flex; align-items:center; margin:26px 0 12px; font:900 italic 26px/1 var(--display); text-transform:uppercase; }
-.plate > span { display:flex; align-items:center; gap:10px; min-width:0; margin-left:-8px; padding:5px 24px 5px 22px; background:var(--white); color:var(--navy); clip-path:var(--cut); }
-.plate > em { white-space:nowrap; margin-left:-8px; padding:5px 22px; background:var(--sky); color:var(--navy); clip-path:var(--cut); }
+:root { --cut:inset(0 round 7px); --white:#f4f7f9; --navy:#0a1420; }
+.tv-mark { flex:none; padding:8px 20px 8px 18px; background:var(--gold); color:var(--navy); font:700 14px/1.0 var(--display); clip-path:var(--cut); }
+.plate { display:flex; align-items:center; margin:26px 0 12px; font:700 18px/1.0 var(--display);  }
+.plate > span { display:flex; align-items:center; gap:10px; min-width:0;   padding:5px 24px 5px 22px; background:var(--white); color:var(--navy); clip-path:var(--cut); }
+.plate > em { white-space:nowrap;   padding:5px 22px; background:var(--sky); color:var(--navy); clip-path:var(--cut); }
 
 /* Всплывающие плашки */
 .tv { padding:16px; background:rgba(4,11,19,.86); }
 .tv-card { width:min(620px,100%); text-align:left; }
-.tv .plate { margin:0 0 -2px; font-size:32px; position:relative; z-index:2; animation:tv-in .4s cubic-bezier(.23,1,.32,1) both; }
-.tv .plate .tv-mark { font-size:26px; }
+.tv .plate { margin:0 0 -2px; font-size:22px; position:relative; z-index:2; animation:tv-in .4s cubic-bezier(.23,1,.32,1) both; }
+.tv .plate .tv-mark { font-size:18px; }
 .tv .plate .crest { width:28px; height:28px; }
 .tv .plate > em { background:var(--club); color:var(--ink); }
 .tv-strike, .tv .moment-people, .tv-eleven, .tv-stats, .tv-duel, .tv-final { position:relative; overflow:hidden; background:linear-gradient(105deg, transparent 0 58%, rgba(255,255,255,.12) 58.2% 70%, transparent 70.2%), linear-gradient(180deg, var(--club), color-mix(in srgb,var(--club) 52%,#04101a)); animation:tv-open .5s cubic-bezier(.23,1,.32,1) .12s both; }
 .tv-strike { height:250px; }
-.tv-strike strong { position:absolute; left:22px; bottom:16px; font:900 italic clamp(96px,28vw,170px)/.8 var(--display); color:var(--ink); animation:shout .45s cubic-bezier(.23,1,.32,1) .4s both; }
+.tv-strike strong { position:absolute; left:22px; bottom:16px; font:700 clamp(67px,19.6vw,119px)/1.0 var(--display); color:var(--ink); animation:shout .45s cubic-bezier(.23,1,.32,1) .4s both; }
 .tv-strike img:not(.crest) { position:absolute; right:0; bottom:0; height:96%; aspect-ratio:1; object-fit:contain; object-position:50% 100%; filter:drop-shadow(0 8px 18px rgba(0,0,0,.45)); }
 .tv-strike .crest { position:absolute; left:22px; top:20px; width:72px; height:72px; }
-.tv-name { position:relative; display:flex; align-items:center; gap:12px; margin:0; padding:10px 18px; background:var(--white); color:var(--navy); font:900 italic 32px/1 var(--display); text-transform:uppercase; animation:tv-in .4s cubic-bezier(.23,1,.32,1) .55s both; }
+.tv-name { position:relative; display:flex; align-items:center; gap:12px; margin:0; padding:10px 18px; background:var(--white); color:var(--navy); font:700 22px/1.0 var(--display);  animation:tv-in .4s cubic-bezier(.23,1,.32,1) .55s both; }
 .tv-name i { color:#5a6c7c; } .tv-name small { margin-left:auto; color:#5a6c7c; font-size:20px; }
 .tv-strip { display:grid; grid-template-columns:1fr auto 1fr; align-items:stretch; background:var(--navy); animation:tv-in .4s cubic-bezier(.23,1,.32,1) .7s both; }
-.tv-strip > span { display:flex; align-items:center; gap:10px; min-width:0; padding:10px 14px; font:900 italic 22px/1 var(--display); text-transform:uppercase; }
+.tv-strip > span { display:flex; align-items:center; gap:10px; min-width:0; padding:10px 14px; font:700 15px/1.0 var(--display);  }
 .tv-strip > span:last-child { flex-direction:row-reverse; }
 .subs p .crest { width:32px; height:32px; }
 .tv-strip .crest { width:30px; height:30px; }
-.tv-strip strong { display:grid; place-items:center; padding:4px 22px; background:var(--gold); color:var(--navy); font:900 italic 36px/1 var(--display); clip-path:var(--cut); white-space:nowrap; }
-.tv-strip .nums { font:900 italic 40px/44px var(--display); } .tv-strip .flip { height:44px; }
+.tv-strip strong { display:grid; place-items:center; padding:4px 22px; background:var(--gold); color:var(--navy); font:700 25px/1.0 var(--display); clip-path:var(--cut); white-space:nowrap; }
+.tv-strip .nums { font:700 28px/31px var(--display); } .tv-strip .flip { height:44px; }
 .tv .moment-people { gap:0; padding:0; }
 .tv .who-card { flex:1; max-width:none; border-radius:0; background:none; box-shadow:none; opacity:1; }
 .tv .who-card { display:flex; flex-direction:column; } .tv .who-card span { flex:1; }
 .tv .who-card:only-child img, .tv .who-card:only-child > i { width:min(74%,300px); margin:0 auto; }
-.tv .who-card:only-child span { font-size:32px; padding:10px 18px; }
-.on-booking .plate { font-size:27px; } .tv .plate > span { white-space:nowrap; }
+.tv .who-card:only-child span { font-size:22px; padding:10px 18px; }
+.on-booking .plate { font-size:19px; } .tv .plate > span { white-space:nowrap; }
 .tv .who-card span { background:var(--white); color:var(--navy); border:0; padding:12px 10px; }
 .tv .who-card.in span { background:#1fa95a; color:#fff; } .tv .who-card.out span { background:#c8283c; color:#fff; }
 .tv .who-card.out img { filter:saturate(.35) brightness(.85); }
@@ -40,34 +40,34 @@
 .tv-duel, .tv-final { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:6px; padding:40px 12px; text-align:center;
   background:linear-gradient(105deg, color-mix(in srgb,var(--home) 78%,#04101a) 0 49.7%, color-mix(in srgb,var(--away) 72%,#04101a) 50.2%); }
 :is(.tv-duel,.tv-final) span { display:flex; flex-direction:column; align-items:center; gap:14px; min-width:0; }
-:is(.tv-duel,.tv-final) span b { font:900 italic clamp(24px,7vw,38px)/1 var(--display); text-transform:uppercase; text-shadow:0 2px 10px rgba(0,0,0,.6); overflow-wrap:anywhere; }
+:is(.tv-duel,.tv-final) span b { font:700 clamp(17px,4.9vw,27px)/1.0 var(--display);  text-shadow:0 2px 10px rgba(0,0,0,.6); overflow-wrap:anywhere; }
 .tv-duel strong { font-size:0; }
-.tv-final strong { padding:8px 26px; background:var(--white); color:var(--navy); font:900 italic clamp(48px,14vw,76px)/1 var(--display); clip-path:var(--cut); white-space:nowrap; }
-.tv-note { margin:0; padding:11px 18px; background:var(--navy); font:900 italic 21px/1.1 var(--display); text-align:center; animation:tv-in .4s ease-out .6s both; }
+.tv-final strong { padding:8px 26px; background:var(--white); color:var(--navy); font:700 clamp(34px,9.8vw,53px)/1.0 var(--display); clip-path:var(--cut); white-space:nowrap; }
+.tv-note { margin:0; padding:11px 18px; background:var(--navy); font:700 15px/1.1 var(--display); text-align:center; animation:tv-in .4s ease-out .6s both; }
 .tv-eleven { display:grid; gap:6px; padding:14px 6px 12px; }
 .tv-eleven > div { display:flex; justify-content:space-around; }
 .tv-man { flex:0 1 92px; min-width:0; display:flex; flex-direction:column; align-items:center; }
 .tv-man img { width:72px; height:72px; object-fit:contain; object-position:50% 100%; }
-.tv-man i { display:grid; place-items:center; width:58px; height:58px; margin:7px; border-radius:50%; background:rgba(4,16,26,.35); color:#fff; font:900 italic 28px/1 var(--display); }
-.tv-man b { max-width:100%; padding:3px 8px 4px; background:var(--white); color:var(--navy); font:900 italic 16px/1 var(--display); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tv-man i { display:grid; place-items:center; width:58px; height:58px; margin:7px; border-radius:50%; background:rgba(4,16,26,.35); color:#fff; font:700 20px/1.0 var(--display); }
+.tv-man b { max-width:100%; padding:3px 8px 4px; background:var(--white); color:var(--navy); font:700 12px/1.0 var(--display); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tv-stats { list-style:none; margin:0; padding:8px 18px 14px; background:var(--navy); }
 .tv-stats li { display:grid; grid-template-columns:1fr auto 1fr; align-items:baseline; gap:4px 8px; padding:9px 0; }
-.tv-stats b { font:900 italic 32px/1 var(--display); } .tv-stats b + span + b { text-align:right; }
+.tv-stats b { font:700 22px/1.0 var(--display); } .tv-stats b + span + b { text-align:right; }
 .tv-stats span { font-size:16px; text-align:center; }
 .tv-stats i { grid-column:1 / -1; height:9px; background:linear-gradient(90deg, color-mix(in srgb,var(--home) 86%,#fff) calc(var(--part) - 2px), var(--navy) calc(var(--part) - 2px) calc(var(--part) + 2px), color-mix(in srgb,var(--away) 86%,#fff) 0); transform-origin:left; animation:stripe .6s cubic-bezier(.23,1,.32,1) .4s both; }
 @keyframes tv-in { from { opacity:0; transform:translateX(-28px); } }
 @keyframes tv-open { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } }
 
 /* Страница матча в той же графике */
-.tv-play { display:flex; align-items:center; justify-content:center; gap:12px; width:100%; margin:12px 0 16px; padding:12px; border:0; border-radius:0; background:var(--gold); color:var(--navy); font:900 italic 23px/1 var(--display); text-transform:uppercase; clip-path:var(--cut); }
+.tv-play { display:flex; align-items:center; justify-content:center; gap:12px; width:100%; margin:12px 0 16px; padding:12px; border:0; border-radius:0; background:var(--gold); color:var(--navy); font:700 16px/1.0 var(--display);  clip-path:var(--cut); }
 .tv-play i { border:solid transparent; border-width:8px 0 8px 14px; border-left-color:currentColor; }
 .scorers-line { grid-column:1 / -1; display:grid; grid-template-columns:1fr 20px 1fr; gap:8px; margin-top:12px; font-size:15px; }
 .scorers-line span { display:flex; flex-direction:column; gap:2px; text-align:right; } .scorers-line span:last-child { text-align:left; }
 .scorers-line b { font-weight:500; } .scorers-line i { font-style:normal; font-size:14px; }
-.half-head { padding:0; background:none; align-items:center; font:900 italic 21px/1 var(--display); text-transform:uppercase; }
+.half-head { padding:0; background:none; align-items:center; font:700 15px/1.0 var(--display);  }
 .half-head span { padding:7px 22px 7px 18px; background:var(--white); color:var(--navy); clip-path:var(--cut); }
 .half-head b { padding:7px 18px; background:var(--gold); color:var(--navy); clip-path:var(--cut); }
-.stats li > b { font:900 italic 28px/1 var(--display); }
+.stats li > b { font:700 20px/1.0 var(--display); }
 .stats i { height:9px; border-radius:0; }
 .stats i:first-of-type u { background:color-mix(in srgb,var(--home) 86%,#fff); } .stats i:last-of-type u { background:color-mix(in srgb,var(--away) 86%,#fff); }
 .stats i:not(.lead) u { opacity:.55; }
@@ -76,13 +76,13 @@
 .subs { display:grid; gap:10px; }
 .subs li { display:grid; grid-template-columns:58px 1fr 1fr; padding:0; border:0; overflow:hidden; background:linear-gradient(100deg, color-mix(in srgb,var(--kit) 70%,#04101a), var(--surface) 78%); }
 .subs p { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; margin:0; background:rgba(4,16,26,.45); }
-.subs p b { font:900 italic 24px/1 var(--display); }
+.subs p b { font:700 17px/1.0 var(--display); }
 .subs a { display:flex; flex-direction:column; align-items:center; min-width:0; text-align:center; }
 .subs a img { width:92px; height:92px; margin-top:6px; object-fit:contain; object-position:50% 100%; }
-.subs a > i { display:grid; place-items:center; width:92px; height:92px; margin-top:6px; font:900 italic 46px/1 var(--display); opacity:.7; }
+.subs a > i { display:grid; place-items:center; width:92px; height:92px; margin-top:6px; font:700 32px/1.0 var(--display); opacity:.7; }
 .subs a span { width:100%; padding:7px 6px 9px; background:#1b8f4c; color:#fff; } .subs a.off span { background:#a92336; }
 .subs a small { display:block; color:rgba(255,255,255,.85); font-size:13px; }
-.subs a b { display:block; font:900 italic 20px/1.05 var(--display); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.subs a b { display:block; font:700 14px/1.05 var(--display); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .subs .off img { filter:saturate(.4) brightness(.85); }
 .dot .joined { position:absolute; left:calc(50% + 20px); top:-4px; width:36px; height:36px; border-radius:50%; border:2px solid #35d07f; background:#0a2a1c; object-fit:cover; }
 .dot .joined + .out { left:calc(50% + 24px); top:29px; }
@@ -102,8 +102,5 @@ a:hover > .cover .view, article:hover .cover .view { transform:scale(1.03); }
 }
 @media (prefers-reduced-motion:reduce) { .tv *, .tv-stats i { animation:none !important; } .cover .view { transition:none; } }
 @media (max-width:799px) { .tabs a { font-size:12.5px; } }
-/* В Sofia Sans нет букв Қ, Ң, Ө, поэтому казахские заголовки целиком набраны Fira Sans. */
-:root:lang(kk) { --display:'Fira Sans Extra Condensed','Golos Text',sans-serif; }
+
 @media (max-width:799px) { .tabs a { flex:1 1 auto; } }
-:root:lang(kk) .tv .plate { font-size:27px; }
-:root:lang(kk) .on-booking .plate { font-size:22px; }

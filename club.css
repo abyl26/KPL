@@ -11,12 +11,12 @@ body { overflow-x:clip; }
 .lockup { display:flex; flex-direction:column; align-items:flex-start; gap:12px; }
 .lockup .crest.xl { width:88px; height:88px; filter:drop-shadow(0 6px 18px rgba(0,0,0,.55)); }
 .clubhead .lockup .title { flex:none; }
-.clubhead .lockup h2 { font-size:clamp(54px,18.4vw,104px); line-height:.82; text-transform:uppercase; letter-spacing:-.01em; text-shadow:0 2px 24px rgba(0,0,0,.45); overflow-wrap:normal; }
+.clubhead .lockup h2 { font-size:clamp(38px,12.9vw,73px); line-height:.82;  letter-spacing:-.01em; text-shadow:0 2px 24px rgba(0,0,0,.45); overflow-wrap:normal; }
 .clubhead .lockup p { margin:8px 0 0; font-size:17px; color:rgba(255,255,255,.78); text-shadow:none; }
-.clubhead .lockup .motto { margin-top:12px; color:var(--accent-club); font:900 italic 27px/1.05 var(--display); }
+.clubhead .lockup .motto { margin-top:12px; color:var(--accent-club); font:700 19px/1.05 var(--display); }
 .keys { display:flex; border-top:1px solid rgba(255,255,255,.2); }
 .keys div { flex:1 1 0; min-width:0; padding:12px 10px 0 0; }
-.keys b { display:block; font:900 38px/1 var(--display); font-variant-numeric:tabular-nums; color:#fff; }
+.keys b { display:block; font:700 27px/1.0 var(--display); font-variant-numeric:tabular-nums; color:#fff; }
 .keys small { display:block; margin-top:3px; font-size:14px; line-height:1.2; color:rgba(255,255,255,.72); }
 .clubhead > .credit { position:absolute; left:max(var(--gut),calc(50vw - 504px)); top:22px; margin:0; text-shadow:0 1px 6px #000; }
 .clubhead .fav { position:absolute; right:max(var(--gut),calc(50vw - 504px)); top:14px; }
@@ -24,7 +24,7 @@ body { overflow-x:clip; }
 [data-look=center] .keys { text-align:center; } [data-look=center] .keys div { padding:12px 5px 0; }
 
 .clubpage > .story { margin:18px 0 26px; padding:0; border:0; background:none; font-size:20px; line-height:1.5; max-width:60ch; text-wrap:pretty; }
-.clubpage h3 { margin:40px 0 14px; font-size:36px; }
+.clubpage h3 { margin:40px 0 14px; font-size:25px; }
 .sign { display:flex; align-items:center; gap:12px; }
 .sign svg { flex:none; width:28px; height:28px; color:var(--accent-club); }
 
@@ -36,13 +36,13 @@ body { overflow-x:clip; }
 .clubpage .moments figure, .clubpage .arena { min-height:0; aspect-ratio:4/5; max-height:520px; border-radius:0; background:var(--deep); }
 .clubpage .moments figure:nth-child(n), .clubpage .moments figure:only-child { min-height:0; }
 .clubpage .moments figcaption, .clubpage .arena figcaption { padding:90px var(--gut) 14px; background:linear-gradient(0deg, rgba(3,9,15,.92), rgba(3,9,15,.6) 45%, transparent); }
-.clubpage .moments b { font-size:84px; line-height:.8; color:#fff; }
+.clubpage .moments b { font-size:59px; line-height:.8; color:#fff; }
 .clubpage .moments p { font-size:19px; margin-top:12px; }
 .timeline { list-style:none; margin:6px 0 0; padding:0; }
 .timeline li { display:grid; grid-template-columns:92px 1fr; gap:14px; align-items:baseline; padding:16px 0; border-bottom:1px solid var(--line); }
-.timeline b { font:900 italic 42px/1 var(--display); color:var(--accent-club); }
+.timeline b { font:700 29px/1.0 var(--display); color:var(--accent-club); }
 .timeline p { margin:0; font-size:18px; }
-.clubpage .arena { margin-inline:calc(var(--gut) * -1); aspect-ratio:4/3; } .clubpage .arena b { font-size:46px; }
+.clubpage .arena { margin-inline:calc(var(--gut) * -1); aspect-ratio:4/3; } .clubpage .arena b { font-size:32px; }
 .clubpage .arena.plain { aspect-ratio:auto; } .clubpage .arena.plain figcaption { padding-top:22px; background:none; }
 
 .gallery { display:flex; gap:6px; margin-inline:calc(var(--gut) * -1); padding-inline:var(--gut); overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding:var(--gut); scrollbar-width:none; }
@@ -54,9 +54,9 @@ body { overflow-x:clip; }
 .clubpage .trophies { gap:0; }
 .clubpage .trophies > div { grid-template-columns:auto auto 1fr; gap:4px 16px; padding:20px 0; border-radius:0; background:none; border-top:1px solid var(--line); }
 .trophies > div svg { width:54px; }
-.trophies > div b { font-size:92px; }
-.trophies > div strong { color:var(--text); font:900 27px/1 var(--display); }
-.trophies ul { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:2px 16px; margin:8px 0 0; padding:0; list-style:none; font:700 24px/1.25 var(--display); font-variant-numeric:tabular-nums; }
+.trophies > div b { font-size:64px; }
+.trophies > div strong { color:var(--text); font:700 19px/1.0 var(--display); }
+.trophies ul { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:2px 16px; margin:8px 0 0; padding:0; list-style:none; font:600 17px/1.25 var(--display); font-variant-numeric:tabular-nums; }
 
 /* Игроки */
 .clubpage :is(.faces a,.roster li a) { border-radius:6px; background:linear-gradient(180deg, var(--main), var(--deep)); }
@@ -65,7 +65,7 @@ body { overflow-x:clip; }
 
 /* Плитки клубов */
 .grid { grid-template-columns:1fr 1fr; gap:6px; }
-.tile { isolation:isolate; overflow:hidden; justify-content:flex-end; align-items:flex-start; gap:8px; aspect-ratio:4/5; padding:12px; border:0; background:var(--c); text-align:left; text-transform:uppercase; font:900 italic 30px/.9 var(--display); }
+.tile { isolation:isolate; overflow:hidden; justify-content:flex-end; align-items:flex-start; gap:8px; aspect-ratio:4/5; padding:12px; border:0; background:var(--c); text-align:left;  font:700 21px/1.0 var(--display); }
 .tile > img:first-child { position:absolute; inset:0; z-index:-2; width:100%; height:100%; object-fit:cover; transition:transform .5s cubic-bezier(.16,1,.3,1); }
 .tile::after { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(0deg, rgba(3,9,15,.92), color-mix(in srgb,var(--c) 34%,transparent) 62%, transparent); }
 .tile .crest.lg { width:50px; height:50px; filter:drop-shadow(0 3px 8px rgba(0,0,0,.6)); }
@@ -83,20 +83,20 @@ body { overflow-x:clip; }
   .clubhead .backdrop { height:100%; }
   .clubhead::after { background:linear-gradient(0deg, var(--deep) 3%, color-mix(in srgb,var(--deep) 80%,transparent) 28%, transparent 66%, rgba(4,10,16,.45)), linear-gradient(90deg, color-mix(in srgb,var(--deep) 62%,transparent), transparent 62%); }
   .lockup { flex-direction:row; align-items:flex-end; gap:28px; } .lockup .crest.xl { width:170px; height:170px; }
-  .clubhead .lockup h2 { font-size:clamp(110px,13vw,176px); } .clubhead .lockup .motto { font-size:38px; } .clubhead .lockup p { font-size:19px; }
+  .clubhead .lockup h2 { font-size:clamp(77px,9.1vw,123px); } .clubhead .lockup .motto { font-size:27px; } .clubhead .lockup p { font-size:19px; }
   [data-look=center] .lockup { flex-direction:column; align-items:center; gap:14px; } [data-look=center] .lockup .crest.xl { width:140px; height:140px; }
-  .keys b { font-size:60px; } .keys small { font-size:16px; } .keys div { padding-top:16px; }
-  .clubpage > .story { font-size:25px; margin:28px 0 40px; } .clubpage h3 { font-size:50px; margin:60px 0 20px; } .sign svg { width:38px; height:38px; }
+  .keys b { font-size:42px; } .keys small { font-size:16px; } .keys div { padding-top:16px; }
+  .clubpage > .story { font-size:25px; margin:28px 0 40px; } .clubpage h3 { font-size:35px; margin:60px 0 20px; } .sign svg { width:38px; height:38px; }
   .clubpage .moments { grid-template-columns:1fr 1fr; gap:10px; }
   .clubpage .moments figure { aspect-ratio:4/3; max-height:none; }
   .clubpage .moments figure:is(:only-child,:nth-child(odd):last-child) { grid-column:1 / -1; aspect-ratio:2/1; }
-  .clubpage .moments figcaption, .clubpage .arena figcaption { padding:90px 24px 18px; } .clubpage .moments b { font-size:84px; } .clubpage .moments figure:is(:only-child,:nth-child(odd):last-child) b { font-size:120px; }
-  .clubpage .arena { aspect-ratio:21/9; } .clubpage .arena b { font-size:64px; }
-  .timeline li { grid-template-columns:150px 1fr; padding:22px 0; } .timeline b { font-size:64px; } .timeline p { font-size:21px; }
+  .clubpage .moments figcaption, .clubpage .arena figcaption { padding:90px 24px 18px; } .clubpage .moments b { font-size:59px; } .clubpage .moments figure:is(:only-child,:nth-child(odd):last-child) b { font-size:84px; }
+  .clubpage .arena { aspect-ratio:21/9; } .clubpage .arena b { font-size:45px; }
+  .timeline li { grid-template-columns:150px 1fr; padding:22px 0; } .timeline b { font-size:45px; } .timeline p { font-size:21px; }
   .gallery { gap:10px; overflow:visible; } .gallery figure { flex:1 1 0; }
-  .clubpage .trophies { gap:0 48px; } .trophies > div b { font-size:120px; } .trophies > div strong { font-size:34px; } .trophies ul { font-size:29px; }
+  .clubpage .trophies { gap:0 48px; } .trophies > div b { font-size:84px; } .trophies > div strong { font-size:24px; } .trophies ul { font-size:20px; }
   .clubpage .faces { grid-template-columns:repeat(6,1fr); }
-  .grid { grid-template-columns:repeat(4,1fr); gap:10px; } .tile { padding:18px; font-size:42px; } .tile .crest.lg { width:72px; height:72px; }
+  .grid { grid-template-columns:repeat(4,1fr); gap:10px; } .tile { padding:18px; font-size:29px; } .tile .crest.lg { width:72px; height:72px; }
   .tile:hover > img:first-child { transform:scale(1.05); }
   .countdown, .hero { padding-top:70px; padding-bottom:44px; }
 }
