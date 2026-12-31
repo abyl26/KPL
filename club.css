@@ -59,8 +59,7 @@ body { overflow-x:clip; }
 .trophies ul { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:2px 16px; margin:8px 0 0; padding:0; list-style:none; font:600 17px/1.25 var(--display); font-variant-numeric:tabular-nums; }
 
 /* Игроки */
-.clubpage :is(.faces a,.roster li a) { border-radius:6px; background:linear-gradient(180deg, var(--main), var(--deep)); }
-.clubpage .roster .face { background:none; }
+
 .clubpage .faces { gap:6px; } .clubpage .faces img { margin:20px 0 22px; }
 
 /* Плитки клубов */

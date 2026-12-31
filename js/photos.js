@@ -4,3 +4,5 @@ export const PHOTOS = {"p26-aktobe-1":"webp","p26-aktobe-10":"webp","p26-aktobe-
 export const photo = id => PHOTOS[id] ? `img/players/${id}.${PHOTOS[id]}` : '';
 // Тот же портрет по пояс, крупнее: для плашек и страниц игроков.
 export const bust = id => PHOTOS[id] ? `img/bust/${id}.webp` : '';
+// Голова крупно, для кружков на поле и в списках.
+export const head = id => PHOTOS[id] ? `img/head/${id}.webp` : '';

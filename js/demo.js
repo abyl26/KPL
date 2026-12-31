@@ -1,5 +1,6 @@
 // Тестовый сезон: выдуманные счёт, голы, составы и статистика. В базу не пишется.
 import { PLAYERS } from './squads.js';
+import { season } from './rating.js';
 
 // До первого настоящего матча сайт показывает тестовый сезон; ?real его выключает, ?demo включает всегда.
 export function useSample(search, state) {
@@ -60,7 +61,17 @@ function play(match, state, meta, until) {
   const pair = (a, b) => [roll(a, b), roll(a, b)];
   const onTarget = goals.map(g => g + roll(1, 4));
   const possession = roll(38, 62);
-  return { events, lineups, stats: {
+  // Оценка: средняя прошлого сезона плюс то, что игрок сделал в этом матче.
+  const ratings = {};
+  const played = [...lineups.flatMap(l => l.players), ...events.filter(e => e.type === 'sub').map(e => e.playerInId)];
+  for (const id of played) {
+    const mine = events.filter(e => e.playerId === id), side = events.concat(lineups).find(x => x.clubId && (x.players?.includes(id) || x.playerInId === id && x.type === 'sub'))?.clubId;
+    const lead = (goals[0] - goals[1]) * (side === match.homeId ? 1 : -1);
+    const value = (season(id) || 6.7) + roll(-6, 6) / 10 + Math.sign(lead) * .2 + mine.filter(e => e.type === 'goal').length * .9
+      + events.filter(e => e.type === 'goal' && e.playerInId === id).length * .5 - mine.filter(e => e.type === 'yellow').length * .3;
+    ratings[id] = Math.round(Math.max(5, Math.min(10, value)) * 10) / 10;
+  }
+  return { events, lineups, ratings, stats: {
     possession: [possession, 100 - possession], shots: onTarget.map(n => n + roll(3, 9)), onTarget,
     corners: pair(1, 8), fouls: pair(7, 17), offsides: pair(0, 4) } };
 }
@@ -76,8 +87,8 @@ export function demoState(state, now = new Date(), meta = PLAYERS) {
     events.push(...game.events);
     lineups.push(...game.lineups);
     return isLive
-      ? { ...m, stats: game.stats, status: 'live', period: 'second', periodStartedAt: new Date(now - (LIVE_MINUTE - 46) * 60000).toISOString() }
-      : { ...m, stats: game.stats, status: 'finished', period: null, periodStartedAt: null };
+      ? { ...m, stats: game.stats, ratings: game.ratings, status: 'live', period: 'second', periodStartedAt: new Date(now - (LIVE_MINUTE - 46) * 60000).toISOString() }
+      : { ...m, stats: game.stats, ratings: game.ratings, status: 'finished', period: null, periodStartedAt: null };
   });
   const filled = new Set(lineups.map(l => l.id));
   return { ...state, matches, events, lineups: [...lineups, ...(state.lineups ?? []).filter(l => !filled.has(l.id))] };

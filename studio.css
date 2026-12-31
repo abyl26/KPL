@@ -1,6 +1,6 @@
 /* Студия: чистый свет клубного цвета вместо узоров, крупные портреты, тонкие подписи.
    Загружается последней. --emblem это эмблема клуба, она же и есть его личный знак на фоне. */
-.roster li a, .faces a, .newcomers > div a { --glow:radial-gradient(70% 58% at 50% 34%, color-mix(in srgb,var(--main,#24506e) 78%,#fff), transparent 72%), linear-gradient(180deg, var(--main,#1b3d57), color-mix(in srgb,var(--main,#1b3d57) 38%,var(--shade,#04101a))); }
+.faces a, .newcomers > div a { --glow:radial-gradient(70% 58% at 50% 34%, color-mix(in srgb,var(--main,#24506e) 78%,#fff), transparent 72%), linear-gradient(180deg, var(--main,#1b3d57), color-mix(in srgb,var(--main,#1b3d57) 38%,var(--shade,#04101a))); }
 h1, h2, h3, .plate, .team, .tile { letter-spacing:-.022em; }
 h1, h2, h3 { text-wrap:balance; }
 
@@ -19,17 +19,6 @@ h1, h2, h3 { text-wrap:balance; }
 .switch { gap:6px; } .switch button { border-radius:9px; clip-path:none; font-size:16px; }
 
 /* Состав клуба */
-.roster { grid-template-columns:1fr 1fr; gap:10px; }
-.roster li a, .clubpage .roster li a { isolation:isolate; display:block; aspect-ratio:4/5; height:auto; border-radius:12px; background:var(--glow); }
-.roster li a::before { content:''; position:absolute; z-index:-1; right:-22%; top:-10%; width:92%; aspect-ratio:1; background:var(--emblem) center/contain no-repeat; opacity:.13; }
-.roster li a::after { content:''; position:absolute; inset:52% 0 0; background:linear-gradient(0deg, rgba(3,9,15,.94) 12%, rgba(3,9,15,.66) 46%, transparent); }
-.roster .face, .clubpage .roster .face { position:absolute; left:-4%; bottom:0; width:108%; height:auto; aspect-ratio:640/653; padding:0; background:none; object-fit:contain; object-position:50% 100%; transition:transform .35s cubic-bezier(.16,1,.3,1); }
-.roster .num { z-index:1; left:12px; top:11px; font:700 30px/1 var(--display); text-shadow:0 2px 10px rgba(0,0,0,.4); }
-.roster li a > span { place-items:normal; position:absolute; z-index:1; left:12px; right:12px; bottom:11px; display:block; padding:0; border:0; background:none; color:#fff; text-align:left; font:700 17px/1.15 var(--display); letter-spacing:-.02em; overflow-wrap:break-word; }
-.roster li a > span > small { display:block; width:auto; margin:0; padding:0; background:none; text-align:left; color:rgba(255,255,255,.74); font:500 13px/1.3 'Golos Text',sans-serif; letter-spacing:0; }
-.roster li a > small { position:absolute; z-index:1; right:12px; top:13px; padding:0; background:none; color:rgba(255,255,255,.86); font:500 13px/1.2 'Golos Text',sans-serif; text-shadow:0 1px 6px rgba(0,0,0,.5); }
-@media (hover:hover) { .roster li a:hover .face { transform:scale(1.045); } }
-.roster .face.none { inset:0; width:auto; aspect-ratio:auto; } .roster .face.none::before { inset:22% 20% 22%; background:rgba(255,255,255,.2); }
 
 /* Лица команды, новички */
 .faces a, .clubpage .faces a, .newcomers > div a { border-radius:12px; background:var(--glow); }
@@ -46,54 +35,21 @@ h1, h2, h3 { text-wrap:balance; }
 .match { border-radius:8px; overflow:hidden; } .gallery figure, .clubpage .moments figure, .clubpage .arena { border-radius:12px; } .tile { border-radius:12px; }
 
 /* Поле: два тёмных газона в тоне клубов, полосы стрижки, белая разметка */
-.pitch-heads { gap:10px; }
-.pitch-team { border-radius:12px; padding:12px 16px; background:linear-gradient(100deg, var(--main,var(--head)), color-mix(in srgb,var(--main,var(--head)) 42%,var(--shade,#04101a))); font:700 21px/1.15 var(--display); }
-.pitch-team small { padding:0; background:none; color:#fff; clip-path:none; font:700 21px/1 var(--display); }
-.pitch-team .coach { font:500 13px/1.3 'Golos Text',sans-serif; }
-.pitch, .pitch:not(.solo) { gap:0; border-radius:14px; overflow:hidden; background:#0b1a22; }
-.half, .half.away { background:radial-gradient(90% 70% at 50% 50%, rgba(255,255,255,.1), transparent 75%), repeating-linear-gradient(180deg, rgba(255,255,255,.035) 0 60px, transparent 60px 120px), linear-gradient(180deg, color-mix(in srgb,var(--main,var(--kit)) 46%,#0a1a1c), color-mix(in srgb,var(--main,var(--kit)) 30%,#081418)); }
-.half::before { inset:12px; outline:1px solid rgba(255,255,255,.3); opacity:.6; }
-.dot .face { width:min(100%,92px); aspect-ratio:640/653; -webkit-mask:linear-gradient(#000 74%,transparent 98%); mask:linear-gradient(#000 74%,transparent 98%); filter:none; }
-.dot span { max-width:100%; margin-top:-15px; padding:0; background:none; color:#fff; font:600 calc(13px * var(--fit,1))/1.2 var(--display); letter-spacing:-.02em; text-shadow:0 1px 3px rgba(0,0,0,.85), 0 0 10px rgba(0,0,0,.6); overflow:visible; text-overflow:clip; }
-.dot span i { display:block; margin:0; padding:0; background:none; color:#fff; font:700 15px/1.05 var(--display); }
-.dot > b ~ span { padding:0; margin-top:0; } .dot b { width:58px; height:58px; margin:16px 0 10px; }
-.dot .ball { left:calc(50% - 44px); top:38px; } .dot .yc, .dot .rc { left:calc(50% + 28px); top:44px; border-radius:2px; }
-.dot .joined { left:calc(50% + 16px); top:-4px; width:34px; height:34px; border-radius:50%; clip-path:none; object-fit:cover; object-position:50% 0; }
-.dot .out, .dot .joined + .out { left:calc(50% + 17px); top:28px; border-radius:5px; clip-path:none; font:600 12px/16px var(--display); padding:0 5px; }
+
 .subs li { border-radius:12px; background:linear-gradient(100deg, var(--kit), color-mix(in srgb,var(--kit) 34%,var(--shade,#04101a))); }
 
 /* ТВ: снимок клуба темнеет в его цвет, без фигур */
 .tv-scene img { filter:saturate(.75); mix-blend-mode:normal; opacity:.55; }
 .tv-scene i { background:var(--shade); }
 .tv-scene i::after { background:linear-gradient(180deg, color-mix(in srgb,var(--main) 34%,transparent), color-mix(in srgb,var(--main) 40%,var(--shade,#04101a)) 78%), linear-gradient(0deg, rgba(3,9,15,.55), rgba(3,9,15,.3)); }
-.on-eleven .tv-scene i::after { background:radial-gradient(60% 70% at 68% 46%, color-mix(in srgb,var(--main) 62%,transparent), transparent), linear-gradient(90deg, rgba(3,9,15,.5), color-mix(in srgb,var(--main) 34%,rgba(3,9,15,.9))); }
+
 .plate > span, .plate > em, .tv-play, .site, .tv-strip strong, .tv-final strong, .half-head span, .half-head b { border-radius:7px; clip-path:none; }
 .plate { gap:6px; } .plate > span, .plate > em { margin-left:0; }
-.on-eleven .tv-card { max-width:1440px; margin-inline:auto; }
-.tv-side { font:500 15px/1.3 'Golos Text',sans-serif; } .tv-side h2 { display:none; } .tv-side em { font-style:normal; }
-.tv-eleven { padding:6px 6px 16px; }
-.tv-man { flex:0 1 150px; }
-.tv-man img { width:150%; margin:0 0 -20px; -webkit-mask:linear-gradient(#000 76%,transparent 99%); mask:linear-gradient(#000 76%,transparent 99%); filter:none; }
-.tv-man b { flex-direction:column; align-items:center; gap:0; max-width:none; padding:0; overflow:visible; background:none; color:#fff; clip-path:none; font:600 calc(13px * var(--fit,1))/1.2 var(--display); letter-spacing:-.02em; text-shadow:0 1px 3px rgba(0,0,0,.85), 0 0 12px rgba(0,0,0,.6); }
-.tv-man b u { padding:0; background:none; color:var(--accent-club); font:700 16px/1.05 var(--display); }
-.tv-man b:not(:has(u)) { padding:0; }
 
 @media (min-width:800px) {
-  .roster { grid-template-columns:repeat(5,1fr); gap:14px; } .roster li a > span { font-size:19px; } .roster .num { font-size:36px; }
+
   :is(.block,.newcomers,.headlines) > h2, .feed > .block h2 { font-size:25px; }
-  .pitch-heads { gap:12px; } .pitch-team, .pitch-team small { font-size:28px; }
-  .half, .half.away { background:radial-gradient(80% 80% at 50% 50%, rgba(255,255,255,.1), transparent 75%), repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 80px, transparent 80px 160px), linear-gradient(180deg, color-mix(in srgb,var(--main,var(--kit)) 46%,#0a1a1c), color-mix(in srgb,var(--main,var(--kit)) 30%,#081418)); }
-  .dot .face, .pitch:not(.solo) .half:has(.line:nth-child(5)) .dot .face { width:112px; }
-  .dot span, .pitch:not(.solo) .half:has(.line:nth-child(5)) .dot span { padding:0; font-size:14px; line-height:1.2; } .dot span i, .pitch:not(.solo) .half:has(.line:nth-child(5)) .dot span i { padding:0; font-size:18px; }
-  .pitch:not(.solo) .half:has(.line:nth-child(5)) .dot span { font-size:12.5px; }
-  .tv-line, .tv-line[data-look=trio] { grid-template-columns:minmax(280px,30%) minmax(0,1fr); } .tv-line[data-look=trio] { grid-template-columns:minmax(0,1fr) minmax(280px,30%); }
-  .tv-side { align-items:flex-start; justify-content:flex-end; gap:12px; padding:90px 20px 64px 44px; text-align:left; font:500 18px/1.35 'Golos Text',sans-serif; }
-  .tv-side .crest.xl { width:min(190px,24vh); height:min(190px,24vh); }
-  .tv-side h2 { display:block; margin:6px 0 0; font:700 clamp(38px,4.2vw,62px)/1 var(--display); }
-  .tv-side strong { padding:0; margin-top:14px; background:none; color:var(--accent-club); clip-path:none; font:700 46px/1 var(--display); }
-  .tv-side p { margin:0; text-align:left; font:600 20px/1.3 var(--display); } .tv-side small { font-size:15px; }
-  .tv-eleven, [data-look=trio] .tv-eleven { padding:26px 40px 30px 10px; }
-  .tv-man { flex-basis:190px; } .tv-man img { width:118%; margin-bottom:-30px; } .tv-man b { font-size:17px; } .tv-man b u { font-size:23px; }
+
 }
 
 em, i { font-style:normal; }
@@ -103,4 +59,3 @@ em, i { font-style:normal; }
 .person .bio { margin-left:-8px; } .person .face { width:51%; }
 .tv .who-card > i { position:relative; display:block; aspect-ratio:640/653; } .tv .who-card > i::before { content:''; position:absolute; inset:24% 22% 0; background:rgba(255,255,255,.3); clip-path:polygon(30% 0,40% 8%,60% 8%,70% 0,100% 18%,88% 42%,78% 36%,78% 100%,22% 100%,22% 36%,12% 42%,0 18%); }
 @media (min-width:800px) { .person .face { width:44%; } }
-@media (min-width:800px) { .on-eleven .tv-card:has([data-look=trio]) > .plate { left:auto; right:34px; } }

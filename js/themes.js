@@ -1,6 +1,7 @@
 // Оформление каждого клуба: цвета и узор по мотивам эмблемы, плюс краткая история.
 // main: цвет клуба, deep: тёмный фон, accent: цвет, читаемый на тёмном.
 // shade: во что темнеет цвет клуба (жёлтый уходит в янтарь, а не в болотный).
+// stage: сцена ТВ-показа и поле; у жёлтых клубов она чёрная, как их вторая форма.
 // from: откуда игроки клуба выходят в ТВ-показе.
 // Годы основания: эмблемы и ru.wikipedia.org; трофеи: history.js.
 const theme = (main, deep, accent, pattern, facts = {}) => ({ main, deep, accent, pattern, ...facts });
@@ -27,4 +28,4 @@ export const THEMES = {
 // Цвета из базы заменяются на точные клубные; новые клубы остаются как есть.
 export const themed = state => state && { ...state, clubs: state.clubs.map(c => THEMES[c.id] ? { ...c, color: THEMES[c.id].main } : c) };
 
-export const themeStyle = id => THEMES[id] ? `--main:${THEMES[id].main};--deep:${THEMES[id].deep};--accent-club:${THEMES[id].accent};--shade:${THEMES[id].shade ?? THEMES[id].deep};--emblem:url(img/crests/${id}.png);--enter:${THEMES[id].from}` : '';
+export const themeStyle = id => THEMES[id] ? `--main:${THEMES[id].main};--deep:${THEMES[id].deep};--accent-club:${THEMES[id].accent};--shade:${THEMES[id].shade ?? THEMES[id].deep};--emblem:url(img/crests/${id}.png);--stage:${THEMES[id].shade ? '#1c150a' : THEMES[id].main};--enter:${THEMES[id].from}` : '';

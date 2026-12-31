@@ -4,9 +4,11 @@ import { numbers } from './profile.js';
 import { formatKickoff, liveMinute, sortForList } from './time.js';
 import { t } from './i18n.js';
 import { CRESTS } from './crests.js';
-import { pitch } from './pitch.js';
+import { pitch, dream } from './pitch.js';
+import { best, bestEleven, rate, season, sofaNote } from './rating.js';
+import { SOFA } from './sofa.js';
 import { STATS } from './stats.js';
-import { photo, bust } from './photos.js';
+import { photo, bust, head as portrait } from './photos.js';
 import { CLUB_INFO, TABLE_2026, SCORERS_2026, ASSISTS_2026 } from './info.js';
 import { PLAYERS, COACHES } from './squads.js';
 import { HISTORY, PLACES } from './history.js';
@@ -48,7 +50,7 @@ export function crest(club, size = '') {
 
 // Заставка раздела: снимок, знак лиги и название, как титр перед эфиром.
 const banner = (title, id, lang, face = '') => `<header class="banner" style="${themeStyle(id)}">`
-  + (SHOTS[`${id}-hero`] ? `<img class="view" src="img/shots/${h(id)}-hero.webp" alt="" style="object-position:${FOCUS[id]}">` : '')
+  + (face ? `<img class="sign" src="img/crests/${h(id)}.png" alt="">` : SHOTS[`${id}-hero`] ? `<img class="view" src="img/shots/${h(id)}-hero.webp" alt="" style="object-position:${FOCUS[id]}">` : '')
   + `${face ? `<img class="man" src="${face}" alt="">` : ''}<b class="tv-mark">КПЛ</b><h1>${t(title, lang)}</h1></header>`;
 
 function badge(club, lang, marks = '') {
@@ -305,11 +307,21 @@ function seasonLeaders(state, lang) {
   return blocks || leaders(state, lang, t('goals', lang), SCORERS_2026) + leaders(state, lang, t('assists', lang), ASSISTS_2026);
 }
 
+// Сборная сезона и двадцатка лучших по средней оценке.
+function ratingsPage(state, lang) {
+  const eleven = bestEleven(state.players);
+  const rows = best(state.players).slice(0, 20).map((p, i) => `<li style="${themeStyle(p.clubId)}"><b>${i + 1}</b>${portrait(p.id) ? `<img class="face" src="${portrait(p.id)}" alt="" loading="lazy">` : '<i class="face none"></i>'}`
+    + `<a class="who" href="#/player/${h(p.id)}">${h(p.name)}<small>${badge(byId(state.clubs, p.clubId), lang)}</small></a>${rate(season(p.id))}</li>`).join('');
+  return (eleven.length === 11 ? `<h3>${t('team26', lang)}</h3>${dream(state, eleven, '4-3-3', lang)}` : '')
+    + (rows ? `<section class="block leaders rated"><h2>${t('top26', lang)}</h2><ol>${rows}</ol></section>${sofaNote('ratingMin', lang)}` : empty(lang));
+}
+
 export function tableView(state, lang, tab) {
   const first = standings(state.clubs, state.matches, state.events)[0];
-  const menu = banner('table', first?.played ? first.clubId : 'ordabasy', lang) + chips([['#/table', t('season27', lang), !['scorers', '2026'].includes(tab)],
-    ['#/table/scorers', t('leaders', lang), tab === 'scorers'], ['#/table/2026', t('season26', lang), tab === '2026']]);
+  const menu = banner('table', first?.played ? first.clubId : 'ordabasy', lang) + chips([['#/table', t('season27', lang), !['scorers', '2026', 'ratings'].includes(tab)],
+    ['#/table/scorers', t('leaders', lang), tab === 'scorers'], ['#/table/ratings', t('ratings', lang), tab === 'ratings'], ['#/table/2026', t('season26', lang), tab === '2026']]);
   if (tab === '2026') return menu + lastSeason(state, lang);
+  if (tab === 'ratings') return menu + ratingsPage(state, lang);
   if (tab === 'scorers') return menu + seasonLeaders(state, lang);
   const side = tab === 'home' || tab === 'away' ? tab : undefined;
   const sides = chips([['#/table', t('all', lang), !side], ['#/table/home', t('atHome', lang), side === 'home'],
@@ -402,9 +414,9 @@ export function clubView(state, id, lang, now = new Date(), favorites = [], tab 
   const own = state.players.filter(p => p.clubId === id);
   const person = p => {
     const age = PLAYERS[p.id]?.[1];
-    const src = bust(p.id), [first, ...rest] = p.name.split(' ');
-    return `<li><a href="#/player/${h(p.id)}">${src ? `<img class="face" src="${src}" srcset="${photo(p.id)} 320w, ${src} 640w" sizes="200px" alt="" loading="lazy">` : '<i class="face none"></i>'}`
-      + `<b class="num">${p.number || ''}</b><span>${rest.length ? `<small>${h(first)}</small>${h(rest.join(' '))}` : h(first)}</span>${age ? `<small>${age}</small>` : ''}</a></li>`;
+    const src = portrait(p.id), [first, ...rest] = p.name.split(' '), s = SOFA[p.id];
+    return `<li><a href="#/player/${h(p.id)}"><b class="num">${p.number || ''}</b>${src ? `<img class="face" src="${src}" alt="" loading="lazy">` : '<i class="face none"></i>'}`
+      + `<span>${rest.length ? `<small>${h(first)}</small>${h(rest.join(' '))}` : h(first)}</span>${age ? `<small>${age}</small>` : ''}${s?.[8] ? `<small class="g">⚽ ${s[8]}</small>` : ''}${rate(s?.[5])}</a></li>`;
   };
   const group = (pos, title) => {
     const list = own.filter(p => (PLAYERS[p.id]?.[0] ?? 'other') === pos).sort((x, y) => (x.number || 999) - (y.number || 999));
@@ -434,7 +446,7 @@ export function clubView(state, id, lang, now = new Date(), favorites = [], tab 
   const parts = { trophies: trophies(history, lang, head('trophies', 'trophies')), faces: faces(own, club, lang, head('faces', 'faces')),
     moments: moments(history, lang, head('moments', 'moments')), arena: info?.stadium ? groundCard(history.ground, info, lang, head('arena', 'home')) : '' };
   const body = open === 'squad'
-    ? (squad ? `${squad}<p class="note">${t('squadNote', lang)} ${t('photoSource', lang)}</p>` : empty(lang))
+    ? (squad ? `${squad}<p class="note">${t('squadNote', lang)} ${t('photoSource', lang)}</p>${sofaNote('ratingAvg', lang)}` : empty(lang))
     : open === 'matches' ? games(mine) || empty(lang)
     : summary + (next.length ? `<h3>${t('nextMatch', lang)}</h3>${games(next)}` : '')
       + (art?.order ?? Object.keys(parts)).map(k => parts[k]).join('') + gallery(id, lang)
@@ -489,9 +501,10 @@ const groundCard = (name, info, lang, head) => `${head}<figure class="arena${nam
 function faces(own, club, lang, head) {
   const seen = own.filter(p => photo(p.id));
   const line = (pos, n) => seen.filter(p => PLAYERS[p.id]?.[0] === pos).slice(0, n);
-  const list = [...line('FW', 2), ...line('MF', 2), ...line('DF', 1), ...line('GK', 1)];
+  const top = best(seen, 450).slice(0, 6);
+  const list = top.length > 3 ? top : [...line('FW', 2), ...line('MF', 2), ...line('DF', 1), ...line('GK', 1)];
   return list.length ? `${head}<div class="faces" style="${themeStyle(club.id)};--kit:${color(club.color)}">${list.map(p =>
-    `<a href="#/player/${h(p.id)}"><img src="${bust(p.id)}" alt="" loading="lazy"><b>${p.number || ''}</b><span>${h(p.name.split(' ').at(-1))}</span></a>`).join('')}</div>` : '';
+    `<a href="#/player/${h(p.id)}"><img src="${bust(p.id)}" alt="" loading="lazy"><b>${p.number || ''}</b>${rate(season(p.id))}<span>${h(p.name.split(' ').at(-1))}</span></a>`).join('')}</div>${top.length > 3 ? sofaNote('ratingAvg', lang) : ''}` : '';
 }
 
 const photoBy = (n, lang) => NEWS_PHOTOS[n.id]

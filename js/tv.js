@@ -2,7 +2,8 @@
 import { score } from './domain.js';
 import { crest, escapeHtml as h } from './views.js';
 import { arrange, fit } from './pitch.js';
-import { bust } from './photos.js';
+import { bust, head } from './photos.js';
+import { best, rate, season } from './rating.js';
 import { THEMES, themeStyle } from './themes.js';
 import { ART } from './clubart.js';
 import { SHOTS, FOCUS } from './shots.js';
@@ -43,10 +44,16 @@ export function tvShow(state, match, lang) {
     const list = lineup.players.map(id => state.players.find(p => p.id === id)).filter(Boolean);
     const { keeper, sizes, lines } = arrange(list, lineup.formation, PLAYERS);
     let n = 0;
-    const man = p => { const src = bust(p.id); return `<span class="tv-man" style="--n:${n++}">${src ? `<img src="${src}" alt="">` : crest(club)}<b>${p.number ? `<u>${p.number}</u>` : ''}${h(p.name.split(' ').at(-1))}</b></span>`; };
+    const man = p => { const src = head(p.id); return `<span class="tv-man" style="--n:${n++}">${src ? `<img src="${src}" alt="">` : `<i>${p.number || ''}</i>`}<b>${p.number ? `<u>${p.number}</u>` : ''}${h(p.name.split(' ').at(-1))}</b></span>`; };
+    // Слева список, как в трансляциях АПЛ, в середине лидер команды на фоне знака клуба.
+    const names = [keeper, ...lines.flat()].map((p, i) => `<li style="--n:${i}"><b>${p.number || ''}</b><span>${h(p.name.split(' ').at(-1))}</span></li>`).join('');
+    const seen = list.filter(p => bust(p.id));
+    const lead = best(seen)[0] ?? seen.at(-1);
+    const star = lead ? `<div class="tv-star">${ART[club.id] ? `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${ART[club.id].mark}"/></svg>` : ''}<img src="${bust(lead.id)}" alt="">`
+      + `<p><b>${h(lead.name.split(' ').at(-1))}</b>${season(lead.id) ? `${rate(season(lead.id))}<small>${t('bestNow', lang)}, Sofascore</small>` : ''}</p></div>` : '';
     slides.push(frame('eleven', club.color, `${crest(club)}${h(club.name[lang])}`, sizes.join('-'),
-      `<div class="tv-line" data-look="${ART[club.id]?.look ?? 'left'}" style="${themeStyle(club.id)}">`
-      + `<div class="tv-side">${crest(club, 'xl')}<h2>${h(club.name[lang])}</h2>${ART[club.id] ? `<em>${h(ART[club.id].motto[lang])}</em>` : ''}<strong>${sizes.join('-')}</strong>${COACHES[club.id] ? `<p><small>${t('coach', lang)}</small>${h(COACHES[club.id])}</p>` : ''}</div>`
+      `<div class="tv-line" data-look="${ART[club.id]?.look ?? 'left'}" style="${themeStyle(club.id)};--on:${light(club.color) ? '#0a1420' : '#ffffff'}">`
+      + `<div class="tv-side">${crest(club, 'xl')}<h2>${h(club.name[lang])}</h2>${ART[club.id] ? `<em>${h(ART[club.id].motto[lang])}</em>` : ''}<strong>${sizes.join('-')}</strong>${COACHES[club.id] ? `<p><small>${t('coach', lang)}</small>${h(COACHES[club.id])}</p>` : ''}<ol>${names}</ol></div>${star}`
       + `<div class="tv-eleven">${[...lines].reverse().concat([[keeper]]).map(l => `<div class="tv-row" style="--fit:${fit(l.map(p => p.name.split(' ').at(-1)))}">${l.map(man).join('')}</div>`).join('')}</div></div>`, '', scene(club.id)));
   }
   const goals = score(match, state.events);

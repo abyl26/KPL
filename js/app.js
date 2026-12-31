@@ -68,7 +68,7 @@ function showSide() {
 // Адрес с ?cards показывает пример замены и карточек, в базу ничего не пишется.
 let cards = new URLSearchParams(location.search).has('cards');
 function showCards() {
-  const squad = state?.players.filter(p => p.clubId === 'kairat') ?? [];
+  const squad = state?.players.filter(p => p.clubId === 'kairat' && bust(p.id)) ?? [];
   if (!cards || squad.length < 3) return;
   cards = false;
   for (const [type, player, on, minute] of [['sub', squad[1], squad[2], 61], ['yellow', squad[2], null, 70], ['red', squad[1], null, 84]]) {
