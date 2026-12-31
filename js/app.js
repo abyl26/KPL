@@ -2,6 +2,7 @@ import { roster, PLAYERS } from './squads.js';
 import { bust } from './photos.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { createRestStore } from './store-rest.js';
+import { oneAtATime, pollEvery } from './live.js';
 import { readCache, writeCache } from './cache.js';
 import { t } from './i18n.js';
 import * as views from './views.js';
@@ -110,7 +111,7 @@ function showCards() {
 }
 
 // При сбое связи остаются последние загруженные данные и видна пометка.
-async function refresh(only) {
+async function reload(only) {
   // Старые данные из памяти не сравниваем: прошедший гол не должен «случиться» снова.
   const before = stale ? null : state;
   try {
@@ -123,6 +124,7 @@ async function refresh(only) {
   showPreview();
   showCards();
 }
+const refresh = oneAtATime(reload);
 
 function render() {
   const [, page = 'matches', id = null, tab] = location.hash.split('/');
@@ -338,8 +340,17 @@ addEventListener('hashchange', e => {
 let pressed = null;
 addEventListener('click', e => { pressed = e.target.closest?.('a[href^="#/club/"]')?.querySelector('.crest') ?? null; }, true);
 setInterval(render, 15000);
-// Запасное полное обновление; в скрытой вкладке не качаем.
-setInterval(() => { if (!document.hidden) refresh(); }, 300000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+let live = null, checked = Date.now(), whole = Date.now();
+// Запасной путь к счёту, если живой связи нет; в скрытой вкладке не качаем.
+setInterval(() => {
+  const now = Date.now();
+  if (document.hidden || now - checked < pollEvery(state, live?.up?.() ?? false, new Date(now))) return;
+  checked = now;
+  if (!state || stale || now - whole >= 300000) { whole = now; refresh(); } else refresh(['matches', 'events', 'lineups']);
+}, 2000);
+const wake = () => { if (!document.hidden) { live?.wake?.(); checked = Date.now(); refresh(); } };
+document.addEventListener('visibilitychange', wake);
+addEventListener('online', wake);
 render();
-refresh().then(() => store.subscribe(table => refresh(table ? [table] : undefined)));
+refresh();
+live = store.subscribe(tables => refresh(Array.isArray(tables) ? tables : undefined));
