@@ -2,6 +2,7 @@ import { roster, PLAYERS } from './squads.js';
 import { bust } from './photos.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { createRestStore } from './store-rest.js';
+import { playerCard } from './card.js';
 import { oneAtATime, pollEvery } from './live.js';
 import { readCache, writeCache } from './cache.js';
 import { t } from './i18n.js';
@@ -262,7 +263,17 @@ async function share(button) {
     setTimeout(() => { button.textContent = t('share', lang); }, 2000);
   } catch { /* человек закрыл окно «Поделиться» */ }
 }
+// Нажатие на игрока в расстановке открывает карточку; с Ctrl или в новой вкладке ссылка работает как обычно.
+$('card').addEventListener('click', e => { if (e.target === $('card') || e.target.closest('[data-close], a')) $('card').close(); });
+addEventListener('click', e => { for (const box of document.querySelectorAll('details.extra[open]')) if (!box.contains(e.target) || e.target.closest('.tools')) box.open = false; });
 $('app').addEventListener('click', e => {
+  const man = e.target.closest('.teams a.dot');
+  if (man && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+    const data = themed(visible()), match = data.matches.find(m => m.id === location.hash.split('/')[2]);
+    const html = match ? playerCard(data, match, man.hash.split('/')[2], lang) : '';
+    if (html) { e.preventDefault(); $('card').innerHTML = html; $('card').showModal(); }
+    return;
+  }
   const cal = e.target.closest('[data-cal]')?.dataset.cal;
   if (cal) return saveDay(cal);
   if (e.target.closest('[data-share]')) return share(e.target.closest('[data-share]'));

@@ -7,6 +7,8 @@ import { plate } from './plate.js';
 import { THEMES, themeStyle } from './themes.js';
 import { coachFace } from './coach.js';
 import { spotNames, face } from './report.js';
+import { TURF, place, rowWidth, wideFit } from './stage.js';
+import { SHOTS, FOCUS } from './shots.js';
 import { t } from './i18n.js';
 
 const hex = c => /^#[0-9a-f]{6}$/i.test(c ?? '') ? c : '#888888';
@@ -16,7 +18,7 @@ const surname = p => p.name.split(' ').at(-1);
 const short = p => { const words = p.name.split(' '); return words.length > 1 ? `${words[0][0]}. ${words.at(-1)}` : p.name; };
 
 // На телефоне буквы в ряду уменьшаются под самую длинную фамилию.
-export const fit = names => Math.max(.62, Math.min(1, Math.round((343 / names.length - 6) / (Math.max(...names.map(x => x.length)) * 7.3) * 100) / 100));
+export const fit = (names, width = 343) => Math.max(.62, Math.min(1, Math.round((width / names.length - 6) / (Math.max(...names.map(x => x.length)) * 7.3) * 100) / 100));
 
 // Линии от защиты к атаке: по выбранной расстановке, а без неё по позициям игроков.
 export function arrange(list, formation, meta) {
@@ -47,6 +49,13 @@ function marks(events, id) {
 // Оценка за матч; до игры вместо неё средняя за прошлый сезон.
 const mark = (match, id) => match.ratings ? match.ratings[id] ?? 0 : match.status === 'scheduled' ? season(id) : 0;
 
+// Лучший по оценке и авторы голов подсвечены на газоне.
+function bestOf(state, match) {
+  if (match.status !== 'live' && match.status !== 'finished') return null;
+  const field = state.lineups.filter(l => l.matchId === match.id).flatMap(l => l.players);
+  return field.filter(id => match.ratings?.[id]).sort((a, b) => match.ratings[b] - match.ratings[a])[0] ?? null;
+}
+
 function team(state, match, clubId, lang, meta, away) {
   const lineup = state.lineups?.find(l => l.clubId === clubId && l.matchId === match.id);
   if (!lineup) return { html: '', head: '' };
@@ -57,13 +66,16 @@ function team(state, match, clubId, lang, meta, away) {
   const colour = hex(club?.color);
   // Инициал нужен только однофамильцам.
   const label = p => list.filter(x => surname(x) === surname(p)).length > 1 ? short(p) : surname(p);
+  const best = bestOf(state, match);
+  const hot = id => id === best ? ' data-hot="best"' : events.some(e => e.playerId === id && (e.type === 'goal' || e.type === 'penalty')) ? ' data-hot="goal"' : '';
   let n = 0;
   // С фото номер переезжает в подпись, без фото остаётся на жетоне.
-  const dot = p => {
+  const dot = (p, where) => {
     const number = chest(p.id) && p.number ? `<i>${p.number}</i> ` : '';
-    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:${n++}">${token(p)}${marks(events, p.id)}${rate(mark(match, p.id))}<span>${number}${h(label(p))}</span></a>`;
+    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:${n++};${where}"${hot(p.id)}>${token(p)}${marks(events, p.id)}${rate(mark(match, p.id))}<span>${number}${h(label(p))}</span></a>`;
   };
-  const rows = [[keeper], ...lines].map(line => `<div class="line" style="--fit:${fit(line.map(label))}">${line.map(dot).join('')}</div>`);
+  const all = [[keeper], ...lines];
+  const rows = all.map((line, row) => `<div class="line" style="--fit:${fit(line.map(label), rowWidth(row, all.length))};--fitw:${wideFit(line.map(label), all.length)}">${line.map((p, i) => dot(p, place(row, all.length, i, line.length, away))).join('')}</div>`);
   return {
     head: `<p class="pitch-team${away ? ' away' : ''}"${dark(colour) ? ' data-light' : ''} style="${themeStyle(clubId)}">${crest(club)}<span>${h(club?.name[lang])}</span><small>${sizes.join('-')}</small>${rate(average(list.map(p => mark(match, p.id))))}`
       + (COACHES[clubId] ? `<em class="coach">${t('coach', lang)}: ${h(COACHES[clubId])}</em>` : '') + '</p>',
@@ -126,6 +138,10 @@ const switcher = (state, match, lang) => `<div class="switch">${[['home', match.
   return `<button type="button" data-side="${side}">${crest(club)}<span>${h(club?.name[lang])}</span></button>`;
 }).join('')}</div>`;
 
+// Трибуна за полем: болельщики двух клубов, свет и бегущая строка у бровки.
+const stand = (state, ids, lang) => `<div class="stand" aria-hidden="true">${ids.map((id, i) => `<i class="${i ? 'away' : 'home'}" style="${themeStyle(id)}">${SHOTS[`${id}-hero`] ? `<img src="img/shots/${id}-hero.webp" alt="" loading="lazy" style="object-position:${FOCUS[id]}">` : ''}</i>`).join('')}`
+  + `<p>${ids.map((id, i) => `<b class="${i ? 'away' : 'home'}" style="${themeStyle(id)}">${`<span>${h(state.clubs.find(c => c.id === id)?.name[lang] ?? '')}</span><span>${t('league27', lang)}</span>`.repeat(3)}</b>`).join('')}</p></div>`;
+
 export function pitch(state, match, lang, meta = PLAYERS) {
   const [home, away] = [match.homeId, match.awayId].map((club, i) => team(state, match, club, lang, meta, i === 1));
   if (!home.html && !away.html) return '';
@@ -134,7 +150,7 @@ export function pitch(state, match, lang, meta = PLAYERS) {
   const missing = name ? `<p class="missing">${t('noLineup', lang).replace('{club}', h(name))}</p>` : '';
   return (match.status === 'scheduled' ? `<p class="draft">${t('draft', lang)}</p>` : '')
     + `<div class="teams" data-show="${home.html ? 'home' : 'away'}">${home.html && away.html ? switcher(state, match, lang) : ''}`
-    + `<div class="pitch-heads">${home.head}${away.head}</div><div class="pitch${home.html && away.html ? '' : ' solo'}">${home.html}${away.html}</div>${missing}${substitutes(state, match, lang)}`
+    + `<div class="pitch-heads">${home.head}${away.head}</div><div class="pitch${home.html && away.html ? '' : ' solo'}">${stand(state, [match.homeId, match.awayId].filter(id => id !== absent), lang)}<div class="field">${TURF}${home.html}${away.html}</div></div>${missing}${substitutes(state, match, lang)}`
     + `<div class="squads">${sheet(state, match, match.homeId, lang, meta)}${sheet(state, match, match.awayId, lang, meta, true)}</div></div>`
     + (match.ratings ? `<p class="note">${t('ratingSample', lang)}</p>` : match.status === 'scheduled' ? sofaNote('ratingAvg', lang) : '')
     + `<p class="photo-credit note">${t('photoSource', lang)} ${t('coachSource', lang)}</p>`;
@@ -144,9 +160,10 @@ export function pitch(state, match, lang, meta = PLAYERS) {
 const star = p => `<span class="token f-star"><i></i>${chest(p.id) ? `<img src="${chest(p.id)}" alt="">` : figure('', p.number || h(surname(p)[0]))}</span>`;
 export function dream(state, list, formation, lang, mark = season) {
   const { keeper, lines } = arrange(list, formation, PLAYERS);
-  const dot = p => {
+  const rows = [[keeper], ...lines];
+  const dot = (p, where) => {
     const club = state.clubs.find(c => c.id === p.clubId);
-    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:0">${star(p)}<i class="from">${crest(club)}</i>${rate(mark(p.id))}<span>${h(surname(p))}</span></a>`;
+    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:0;${where}">${star(p)}<i class="from">${crest(club)}</i>${rate(mark(p.id))}<span>${h(surname(p))}</span></a>`;
   };
-  return `<div class="pitch solo dream"><div class="half home" data-cut="stripes">${[[keeper], ...lines].map(l => `<div class="line" style="--fit:${fit(l.map(surname))}">${l.map(dot).join('')}</div>`).join('')}</div></div>`;
+  return `<div class="pitch solo dream"><div class="field">${TURF}<div class="half home" data-cut="stripes">${rows.map((l, row) => `<div class="line" style="--fit:${fit(l.map(surname), rowWidth(row, rows.length))}">${l.map((p, i) => dot(p, place(row, rows.length, i, l.length))).join('')}</div>`).join('')}</div></div></div>`;
 }

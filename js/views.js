@@ -18,6 +18,7 @@ import { CLUB_INFO, TABLE_2026, SCORERS_2026, ASSISTS_2026 } from './info.js';
 import { PLAYERS, COACHES } from './squads.js';
 import { HISTORY, PLACES } from './history.js';
 import { cover } from './covers.js';
+import { matchStar } from './card.js';
 import { ART } from './clubart.js';
 import { SHOTS, FOCUS, GALLERY } from './shots.js';
 import { NEWS_PHOTOS, GONE, ARRIVED } from './newsphotos.js';
@@ -225,7 +226,10 @@ function scorersLine(state, match) {
   return `<div class="scorers-line">${side(true)}<i aria-hidden="true">⚽</i>${side(false)}</div>`;
 }
 
-function hero(state, match, lang, now) {
+// Вырезанные игроки двух команд: передний слой шапки.
+const cutout = (state, match, clubId, side) => { const p = matchStar(state, match, clubId); return p ? `<img class="cut ${side}" src="${bust(p.id)}" alt="" width="640" height="653">` : ''; };
+
+function hero(state, match, lang, now, slim) {
   const [home, away] = [match.homeId, match.awayId].map(id => byId(state.clubs, id));
   const goals = started(match) ? score(match, state.events) : null;
   const team = club => `<a class="side-team" href="#/club/${h(club?.id)}">${crest(club, 'xl')}<span>${h(club?.name[lang] ?? '?')}</span></a>`;
@@ -234,7 +238,7 @@ function hero(state, match, lang, now) {
   const note = match.status === 'finished' ? t('finished', lang)
     : match.status === 'live' ? (minute.kind === 'half' ? t('half', lang) : h(minute.text))
     : match.status === 'postponed' ? t('postponed', lang) : h(kickoff.date);
-  return `<div class="hero ${h(match.status)}" style="--home:${color(home?.color)};--away:${color(away?.color)}">${split(match)}`
+  return `<div class="hero ${h(match.status)}${slim ? ' slim' : ''}" style="--home:${color(home?.color)};--away:${color(away?.color)}">${split(match)}${cutout(state, match, match.homeId, 'home')}${cutout(state, match, match.awayId, 'away')}`
     + `<small class="round">${t('round', lang)} ${h(match.round)}</small>` + team(home)
     + `<span class="mid"><b class="score">${goals ? `${goals.home} : ${goals.away}` : kickoff.time === '00:00' ? '—' : kickoff.time}</b><small>${note}</small></span>`
     + team(away) + scorersLine(state, match) + '</div>';
@@ -465,8 +469,8 @@ export function matchView(state, id, lang, now, tab, rates = '') {
     : open === 'h2h' ? preview + history : events ? `<div class="cols even"><div>${events}</div><div>${stats}${history}</div></div>` : preview + history;
   const info = CLUB_INFO[match.homeId];
   const venue = info?.stadium ? `<p class="venue">${h(info.stadium)}, ${h(info.city[lang])}</p>` : '';
-  const show = `<button type="button" class="tv-play" data-tv="${h(id)}"><i aria-hidden="true"></i>${t('tvPlay', lang)}</button>`;
-  return hero(state, match, lang, now) + `<div class="under">${menu}${show}</div><div class="place">${venue}${matchTools(match, lang)}</div>` + body;
+  const show = `<button type="button" class="tv-play" data-tv="${h(id)}" aria-label="${t('tvPlay', lang)}"><i aria-hidden="true"></i><span class="full">${t('tvPlay', lang)}</span><span class="brief">${t('tvShort', lang)}</span></button>`;
+  return hero(state, match, lang, now, open !== 'overview') + `<div class="under">${menu}</div><div class="place">${venue}<div class="acts">${show}<details class="extra"><summary aria-label="${t('more', lang)}"><i aria-hidden="true"></i></summary>${matchTools(match, lang)}</details></div></div>` + body;
 }
 
 export function clubsView(state, lang, favorites = [], picked = null) {

@@ -1,0 +1,123 @@
+/* Сцена матча: поле в перспективе, трибуны, свет, шапка слоями и карточка игрока. Загружается последним.
+   Места игроков приходят из stage.js: --tx/--ty/--ts для телефона, --wx/--wy/--ws для широкого экрана. */
+
+/* Коробка: трибуна сзади, газон спереди */
+.pitch { display:block; isolation:isolate; overflow:hidden; padding:0; background:linear-gradient(180deg,#050c13 0 90px,#0a1a20 170px,#071218); }
+.stand { position:absolute; inset:0 0 auto; height:104px; z-index:-1; }
+.stand > i { position:absolute; inset:0; overflow:hidden; background:var(--deep); }
+.stand img { width:100%; height:100%; object-fit:cover; filter:brightness(.72) saturate(1.1); }
+.stand > i::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(5,12,19,.72),transparent 50%,rgba(5,12,19,.5)), linear-gradient(0deg,color-mix(in srgb,var(--main) 52%,transparent),color-mix(in srgb,var(--main) 18%,transparent)); }
+.stand > p { position:absolute; inset:auto 0 0; display:flex; height:24px; margin:0; box-shadow:0 8px 18px rgba(0,0,0,.45); }
+.stand > p b { flex:1 1 0; min-width:0; display:flex; align-items:center; justify-content:space-around; gap:22px; overflow:hidden; padding:0 12px; background:linear-gradient(180deg,color-mix(in srgb,var(--main) 86%,#fff),var(--main) 30%,color-mix(in srgb,var(--main) 72%,#000)); color:#fff; font:700 13px/1 var(--display); white-space:nowrap; text-shadow:0 1px 3px rgba(0,0,0,.65); }
+/* Прожекторы: два луча из верхних углов поверх газона */
+.pitch::before { content:''; position:absolute; inset:0; z-index:1; pointer-events:none; mix-blend-mode:screen;
+  background:radial-gradient(52% 74% at 6% 0,rgba(226,240,255,.34),transparent 72%), radial-gradient(52% 74% at 94% 0,rgba(226,240,255,.34),transparent 72%), radial-gradient(60px 40px at 6% 4px,rgba(255,255,255,.8),transparent), radial-gradient(60px 40px at 94% 4px,rgba(255,255,255,.8),transparent); }
+
+.field { position:relative; height:510px; margin:104px -4% 58px; }
+.field:has(.line:nth-child(5)) { height:565px; } .field:has(.line:nth-child(6)) { height:620px; }
+.turf { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.turf .grass { fill:#12653f; } .turf .bands { fill:#0e5736; } .turf .side { fill:#07331f; }
+.turf .marks { fill:none; stroke:rgba(255,255,255,.62); stroke-width:2; vector-effect:non-scaling-stroke; }
+.turf .post { fill:none; stroke:#fff; stroke-width:3.5; vector-effect:non-scaling-stroke; } .turf .net { fill:rgba(255,255,255,.13); stroke:rgba(255,255,255,.35); stroke-width:1; vector-effect:non-scaling-stroke; }
+.turf.wide { display:none; }
+.half, .half.away { position:absolute; inset:0; display:block; min-height:0; padding:0; background:none; pointer-events:none; }
+/* Отсвет клуба на газоне у своих ворот; края совпадают с газоном */
+.half::before, .half.away::before { inset:0; transform:none; background:radial-gradient(70% 52% at 50% 100%,color-mix(in srgb,var(--main) 72%,transparent),transparent); clip-path:polygon(16.67% 0,83.33% 0,100% 100%,0 100%); mix-blend-mode:soft-light; }
+.line { display:contents; }
+
+/* Игрок стоит точкой опоры на газоне */
+.dot { --x:var(--tx); --y:var(--ty); --s:var(--ts); --w:calc(66px * var(--s)); position:absolute; left:calc(var(--x) * 1%); top:calc(var(--y) * 1%); z-index:calc(var(--y) * 1); flex:none; width:max-content; max-width:none; margin-top:calc(var(--w) * -1.02); translate:-50% 0; pointer-events:auto; }
+.pitch .token, .solo .token, .half:has(.line:nth-child(5)) .token { --w:inherit; }
+.dot::before { content:''; position:absolute; z-index:-1; left:50%; top:calc(var(--w) * .93); width:calc(var(--w) * 1.25); height:calc(var(--w) * .34); translate:-50% 0; border-radius:50%; background:radial-gradient(closest-side,rgba(0,12,6,.7),transparent); }
+.dot[data-hot]::before { top:calc(var(--w) * .86); width:calc(var(--w) * 1.5); height:calc(var(--w) * .46); background:radial-gradient(closest-side,rgba(255,255,255,.55),rgba(255,255,255,.12) 70%); box-shadow:0 0 0 2px rgba(255,255,255,.9), 0 0 18px rgba(255,255,255,.5); }
+.dot[data-hot=best]::before { background:radial-gradient(closest-side,rgba(255,213,74,.85),rgba(255,213,74,.2) 70%); box-shadow:0 0 0 3px #ffd54a, 0 0 26px 4px rgba(255,205,60,.75); }
+.pitch .dot > span:last-child, .pitch .line .dot > span:last-child { max-width:none; margin-top:6px; padding:2px 3px; border-radius:5px; background:rgba(3,14,10,.72); font:600 calc(13px * var(--fit,1))/1.2 var(--display); letter-spacing:0; text-shadow:none; }
+.pitch .dot > span:last-child i { display:block; font-size:.92em; line-height:1.05; }
+.dot[data-hot=best] > span:last-child { background:#ffd54a !important; color:#1b1503; } .dot[data-hot=best] > span:last-child i { color:#5b4808; }
+.dot > .rate { top:calc(var(--w) * .1); left:calc(50% + var(--w) * .24); }
+.dot .ball { top:calc(var(--w) * .68); left:calc(50% - var(--w) * .66); }
+.dot > .yc, .dot > .rc { top:calc(var(--w) * .12); left:calc(50% - var(--w) * .55); }
+.dot .joined { top:calc(var(--w) * .46); left:calc(50% + var(--w) * .34); width:22px; height:22px; } .dot .out { top:calc(var(--w) * .46 + 20px); left:calc(50% + var(--w) * .32); }
+.dot .from { top:calc(var(--w) * .1); left:calc(50% - var(--w) * .58); }
+.dream { background:linear-gradient(180deg,#1d2433,#0a1a20 120px,#071218); } .dream .field { margin-top:46px; } .dream .half { background:none; }
+
+@media (min-width:800px) and (max-width:1199px) {
+  .pitch:not(.solo) .half::before, .pitch:not(.solo) .half.away::before { inset:0; transform:none; background-image:radial-gradient(70% 52% at 50% 100%,color-mix(in srgb,var(--main) 72%,transparent),transparent); }
+  .pitch:not(.solo) .line { display:contents; } .pitch:not(.solo) .dot { width:max-content; }
+  /* Планшет: одна команда и кнопки, как на телефоне */
+  .teams .switch { display:grid; } .teams:has(.switch) .pitch, .teams:has(.switch) .pitch-heads, .teams .switch { max-width:680px; margin-inline:auto; } .teams:has(.switch) .pitch-heads { grid-template-columns:1fr; }
+  .teams[data-show=home] :is(.half.away,.pitch-team.away), .teams[data-show=away] :is(.half.home,.pitch-team:not(.away)) { display:none !important; }
+  .pitch-team, .pitch-team.away { border-radius:12px 12px 0 0; } .dot { --w:calc(80px * var(--s)); } .field { height:600px; }
+}
+@media (max-width:1199px) {
+  .teams[data-show=home] .stand .away, .teams[data-show=away] .stand .home { display:none; }
+  /* Клуб уже назван на кнопке: здесь остаются тренер, схема и оценка */
+  .switch + .pitch-heads .pitch-team { grid-template-columns:1fr auto auto; padding:8px 12px; border-top-width:3px; } .switch + .pitch-heads .pitch-team > :is(.crest,span) { display:none; }
+  .switch + .pitch-heads .coach { grid-column:1; } .switch + .pitch-heads small { grid-row:1; grid-column:2; } .switch + .pitch-heads .rate { grid-row:1; grid-column:3; }
+}
+@media (min-width:1200px) {
+  .pitch:not(.solo) .stand { height:150px; } .pitch:not(.solo) .stand > i { width:54%; clip-path:polygon(0 0,100% 0,85.2% 100%,0 100%); } .pitch:not(.solo) .stand > i.away { left:auto; right:0; clip-path:polygon(14.8% 0,100% 0,100% 100%,0 100%); }
+  .pitch:not(.solo) .field { height:560px; margin:150px 26px 44px; }
+  .pitch:not(.solo) .turf.wide { display:block; } .pitch:not(.solo) .turf.tall { display:none; }
+  .pitch:not(.solo) .half, .pitch:not(.solo) .half.away { display:block; min-height:0; padding:0; background:none; }
+  .pitch:not(.solo) .half::before, .pitch:not(.solo) .half.away::before { inset:0; transform:none; background:radial-gradient(46% 100% at 4% 60%,color-mix(in srgb,var(--main) 80%,transparent),transparent); clip-path:polygon(12.69% 0,87.31% 0,100% 100%,0 100%); }
+  .pitch:not(.solo) .half.away::before { background:radial-gradient(46% 100% at 96% 60%,color-mix(in srgb,var(--main) 80%,transparent),transparent); }
+  .pitch:not(.solo) .line { display:contents; }
+  .pitch:not(.solo) .dot { --x:var(--wx); --y:var(--wy); --s:var(--ws); --w:calc(78px * var(--s)); width:max-content; }
+  .pitch:not(.solo) .line .dot > span:last-child { font-size:calc(13px * var(--fitw,1)); } .pitch:not(.solo) .dot > span:last-child i { display:inline; }
+}
+@media (min-width:800px) {
+  .pitch:not(.solo) .half, .pitch:not(.solo) .half.away { padding:0; background:none; min-height:0; } .stand > p { height:28px; } .stand > p b { font-size:15px; } .solo .dot { --w:calc(80px * var(--s)); } .solo .field { height:600px; margin-inline:0; } }
+
+/* Шапка: снимок трибун, игроки, счёт */
+.hero { min-height:326px; align-content:end; padding:20px 12px 18px; }
+.hero > :is(.round,.side-team,.mid,.scorers-line) { position:relative; z-index:2; }
+.hero > .round { position:absolute; inset:14px 0 auto; }
+.hero .cut { position:absolute; z-index:0; bottom:0; width:auto; height:86%; max-width:none; filter:drop-shadow(0 0 22px rgba(0,0,0,.6)); -webkit-mask:linear-gradient(#000 52%,transparent 90%); mask:linear-gradient(#000 52%,transparent 90%); }
+.hero .cut.home { left:-54px; } .hero .cut.away { right:-54px; }
+.hero::after { content:''; position:absolute; inset:46% 0 0; z-index:1; background:linear-gradient(0deg,var(--bg) 14%,color-mix(in srgb,var(--bg) 62%,transparent) 56%,transparent); pointer-events:none; }
+.split::after { background:linear-gradient(0deg,var(--bg) 2%,rgba(8,20,32,.4) 50%,rgba(8,20,32,.3)), linear-gradient(100deg,color-mix(in srgb,var(--home) 62%,transparent) 40%,transparent 52%,color-mix(in srgb,var(--away) 62%,transparent) 62%); }
+.hero .side-team { gap:8px; font-size:20px; } .hero .crest.xl { width:58px; height:58px; }
+.hero .scorers-line { padding:0; margin-top:12px; }
+.hero.slim { min-height:0; padding:14px 12px; } .hero.slim .cut, .hero.slim .scorers-line, .hero.slim .round { display:none; } .hero.slim .crest.xl { width:46px; height:46px; } .hero.slim .side-team { font-size:16px; }
+
+/* Действия у матча: одна главная кнопка, остальное в меню */
+.under { margin:0 0 4px; } .place { flex-wrap:nowrap; align-items:center; margin:4px 0 12px; } .tv-play .brief { display:none; } @media (max-width:799px) { .tv-play .full { display:none; } .tv-play .brief { display:inline; } .place .venue { font-size:14px; line-height:1.3; } } .place .venue { min-width:0; }
+.acts { display:flex; align-items:center; gap:8px; flex:none; margin-left:auto; } .acts .tv-play { width:auto; min-width:0; min-height:44px; margin:0; padding:0 16px; font-size:15px; border-radius:10px; gap:10px; }
+.extra { position:relative; } .extra summary { display:grid; place-items:center; width:44px; height:44px; border-radius:10px; background:var(--surface); cursor:pointer; list-style:none; } .extra summary::-webkit-details-marker { display:none; }
+.extra summary i { width:4px; height:4px; border-radius:50%; background:#fff; box-shadow:-8px 0 #fff, 8px 0 #fff; }
+.extra .tools { position:absolute; z-index:20; right:0; top:50px; display:grid; min-width:230px; padding:6px; border-radius:12px; background:#1a3145; box-shadow:0 18px 44px rgba(0,0,0,.6); }
+.extra .tools button { min-height:46px; padding:0 14px; border:0; border-radius:8px; text-align:left; font-size:16px; }
+
+/* Карточка игрока: на телефоне выезжает снизу */
+#card { width:100%; max-width:480px; max-height:88dvh; margin:auto auto 0; padding:0; border:0; border-radius:18px 18px 0 0; overflow:auto; background:var(--surface); color:var(--text); }
+#card::backdrop { background:rgba(3,9,15,.72); }
+#card[open] { animation:card-up .32s cubic-bezier(.16,1,.3,1); } @keyframes card-up { from { transform:translateY(60%); opacity:0; } }
+#card header { position:relative; display:block; max-width:none; height:270px; margin:0; padding:0; overflow:hidden; isolation:isolate; background:radial-gradient(80% 90% at 74% 40%,color-mix(in srgb,var(--main) 72%,#fff),transparent), linear-gradient(120deg,var(--shade),var(--main)); color:#fff; }
+#card header > .crest { position:absolute; z-index:-1; left:-34px; top:-26px; width:230px; height:230px; opacity:.2; }
+#card header > i { position:absolute; z-index:-1; left:22px; top:18px; font:700 104px/1 var(--display); color:rgba(255,255,255,.36); }
+#card header > :is(img:not(.crest),.figure) { position:absolute; right:-14px; bottom:0; width:auto; height:104%; filter:drop-shadow(0 8px 22px rgba(0,0,0,.5)); }
+#card header > div { position:absolute; inset:auto 0 0; padding:70px 20px 16px; background:linear-gradient(0deg,rgba(3,9,15,.92),transparent); }
+#card h2 { margin:0; padding:0; border:0; background:none; color:#fff; font:700 32px/1.05 var(--display); clip-path:none; } #card header small { font:600 17px/1.2 var(--display); } #card header p { margin:6px 0 0; font-size:16px; color:#dbe4ea; }
+#card header > .rate { position:absolute; right:18px; top:18px; padding:0 10px; border-radius:9px; font-size:26px; line-height:42px; }
+#card .in { padding:4px 20px 8px; } #card h3 { margin:16px 0 8px; padding:0; border:0; background:none; color:var(--text); font:700 18px/1.2 var(--display); clip-path:none; } #card .note { margin:8px 0 0; font-size:14px; }
+.cells { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; } .cells div + div { padding-left:14px; border-left:1px solid var(--line); } .cells b { display:block; font:700 30px/1.1 var(--display); } .cells small { font-size:14px; color:#b9c6d1; }
+#card ul { display:flex; flex-wrap:wrap; gap:8px 18px; margin:12px 0 0; padding:0; list-style:none; } #card li { display:flex; align-items:center; gap:8px; } #card li em { width:11px; height:15px; border-radius:2px; } #card .up { color:#4fdc8b; } #card .down { color:#ff8b94; }
+#card footer { position:sticky; bottom:0; display:flex; gap:8px; margin:0; padding:12px 20px 18px; background:var(--surface); } #card .go { flex:1; } #card [data-close] { min-height:48px; padding:0 18px; border:0; border-radius:10px; background:rgba(255,255,255,.09); color:var(--text); font:600 16px/1 var(--display); cursor:pointer; }
+
+/* Страница клуба: подписи не налезают друг на друга */
+@media (max-width:799px) { .keys { justify-content:space-between; gap:12px; } .keys div, [data-look=center] .keys div { flex:0 1 auto; padding-inline:0; } .keys small { font-size:13px; } }
+
+@media (min-width:800px) {
+  .hero { min-height:400px; padding:26px 40px 30px; grid-template-columns:1fr auto 1fr; } .hero .cut { height:98%; } .hero .cut.home { left:1%; } .hero .cut.away { right:1%; }
+  .hero .side-team { gap:12px; font-size:32px; } .hero .crest.xl { width:96px; height:96px; } .hero .side-team:has(~ .mid) { justify-self:end; margin-right:7%; } .hero .mid ~ .side-team { justify-self:start; margin-left:7%; }
+  .hero .score { font-size:56px; } .hero .mid small { font-size:18px; }
+  .hero.slim { min-height:0; padding:20px; } .hero.slim .crest.xl { width:64px; height:64px; } .hero.slim .side-team { font-size:24px; } .hero.slim .score { font-size:42px; }
+  #card { margin:auto; border-radius:18px; }
+}
+@media (prefers-reduced-motion:reduce) { #card[open] { animation:none; } }
+
+/* Старые правила для четырёх и пяти в ряду здесь не нужны: размер считает stage.js */
+.pitch .field .half:has(.line) { min-height:0; }
+@media (max-width:1199px) { .pitch .field .line:has(.dot) .dot:nth-child(n) > span:last-child { font-size:calc(13px * var(--fit,1)); letter-spacing:-.015em; } .pitch .field .line:has(.dot) .dot:nth-child(n) > span:last-child i { font-size:11px; } }
+@media (min-width:800px) and (max-width:1199px) { .field:has(.line:nth-child(5)) { height:680px; } }
