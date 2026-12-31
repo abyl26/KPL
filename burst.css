@@ -1,0 +1,54 @@
+/* Гол в три шага: вспышка клуба, игрок и крик, новый счёт */
+@property --hole { syntax:'<percentage>'; inherits:false; initial-value:0%; }
+@property --turn { syntax:'<angle>'; inherits:false; initial-value:0deg; }
+.goal.on-strike { animation:goal-in .12s ease-out, goal-out .4s ease-in 7.2s forwards; }
+.on-strike .hit::before { animation-delay:.55s; } .on-strike .hit-mark { animation-delay:.6s; }
+.on-strike .hit-stage > :is(img,.figure) { animation-delay:.75s; } .on-strike .shout { animation-delay:1.15s; font-size:min(calc(124vw / var(--w,4)),24vh); white-space:nowrap; }
+.on-strike .hit-name { animation:low-up .45s cubic-bezier(.16,1,.3,1) 1.6s both; } .on-strike .hit-score { animation:low-up .45s cubic-bezier(.16,1,.3,1) 2s both; } @keyframes low-up { from { opacity:0; transform:translateY(40px); } }
+.on-strike .hit-score .flip i { animation-delay:2.9s; } .on-strike .hit-score .flip { animation:score-hit .5s cubic-bezier(.16,1,.3,1) 3.1s; } @keyframes score-hit { 0% { background:var(--gold); scale:1; } 40% { background:var(--gold); scale:1.16; } }
+.hit-notes { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0 18px 14px; font:600 17px/1.2 var(--display); animation:low-up .45s cubic-bezier(.16,1,.3,1) 1.8s both; } .hit-notes small { font-size:inherit; padding:6px 11px; border-radius:7px; background:rgba(255,255,255,.16); color:#fff; } .hit-name b { min-width:0; }
+.on-best .hit-name { font-size:min(28px,calc(62vw / (var(--long) * .62))); }
+.on-missed .hit-stage > :is(img,.figure) { filter:grayscale(.8) brightness(.75); } .best-mark { margin-left:auto; padding:8px 14px; border-radius:9px; background:#1b8fe0; font-size:1.1em; line-height:1; }
+.mp { color:#ff7381; font-style:normal; font-weight:700; }
+.on-phase .tv-card { gap:4vh; } .phase-word { margin:0; color:#fff; text-align:center; font:700 min(11vw,92px)/1 var(--display); letter-spacing:-.02em; animation:shout .5s cubic-bezier(.16,1,.3,1) both; }
+.on-phase .tv-final ul { list-style:none; margin:0; padding:0; font:600 min(4.2vw,24px)/1.4 var(--display); }
+@media (min-width:800px) { .hit-notes { padding:0 28px 20px; font-size:24px; background:rgba(3,9,15,.94); } .hit:has(.hit-notes) .shout { bottom:calc(5vh + 292px); } .on-best .hit-name { font-size:min(44px,calc(34vw / (var(--long) * .62))); } .on-strike .shout { font-size:min(calc(80vw / var(--w,4)),42vh); } .on-strike .hit-low { background:none; } .on-strike .hit-name { background:rgba(3,9,15,.94); } }
+
+/* Вспышка: шесть полос цвета клуба, у каждого клуба раскрываются по-своему */
+.burst { position:absolute; inset:0; z-index:9; display:flex; overflow:hidden; pointer-events:none; animation:burst-gone 0s 1.5s forwards; } @keyframes burst-gone { to { visibility:hidden; } }
+.burst i { flex:1; margin-right:-1px; box-shadow:1px 0 0 0 var(--club); background:var(--club); animation:1s cubic-bezier(.7,0,.2,1) calc(.5s + var(--i)*45ms) both; }
+.burst svg { position:absolute; left:50%; top:50%; width:min(70vw,64vh); translate:-50% -50%; fill:var(--ink); animation:burst-mark .85s cubic-bezier(.16,1,.3,1) both; }
+@keyframes burst-mark { 0% { opacity:0; transform:scale(.4); } 45% { opacity:1; transform:scale(1); } 65% { opacity:1; transform:scale(1.04); } 100% { opacity:0; transform:scale(1.9); } }
+/* вымпелы падают */
+.b-aktobe i { background:linear-gradient(#c8102e,#8d0a1e); padding-bottom:9vh; clip-path:polygon(0 0,100% 0,100% 92%,50% 100%,0 92%); animation-name:b-drop; } .b-aktobe i:nth-child(even) { background:#fff; } @keyframes b-drop { to { transform:translateY(112%); } } .b-aktobe svg { fill:#ff5b6e; }
+/* вершины поднимаются */
+.b-altai i { animation-name:b-rise; clip-path:polygon(0 12%,50% 0,100% 12%,100% 100%,0 100%); height:114%; margin-top:-14vh; } @keyframes b-rise { to { transform:translateY(-116%); } }
+/* полосы света гаснут */
+.b-astana i { animation-name:b-thin; border-left:2px solid #35d6ea; } @keyframes b-thin { to { transform:scaleX(0); } }
+/* берега расходятся */
+.b-atyrau i:nth-child(-n+3) { animation:b-left .9s cubic-bezier(.7,0,.2,1) .55s both; } .b-atyrau i:nth-child(n+4) { background:#0b6a4a; animation:b-right .9s cubic-bezier(.7,0,.2,1) .55s both; } @keyframes b-left { to { transform:translateX(-320%); } } @keyframes b-right { to { transform:translateX(320%); } }
+/* страницы перелистываются */
+.b-elimai { perspective:1400px; } .b-elimai i { background:#efe3c8; border-left:1px solid #a08a56; transform-origin:0 50%; animation-name:b-page; } .b-elimai i:nth-child(odd) { background:#00684a; } .b-elimai svg { fill:#c9a24a; } @keyframes b-page { 80% { opacity:1; } to { transform:rotateY(-105deg); opacity:0; } }
+/* течение уносит полосы */
+.b-irtysh { flex-direction:column; } .b-irtysh i { margin:0 0 -1px; animation-name:b-left-all; } .b-irtysh i:nth-child(even) { filter:brightness(1.25); animation-name:b-right-all; } @keyframes b-left-all { to { transform:translateX(-102%); } } @keyframes b-right-all { to { transform:translateX(102%); } }
+/* ромб раскрывается */
+.b-kairat { animation:burst-gone 0s 1.5s forwards,b-diamond .8s cubic-bezier(.7,0,.2,1) .55s both; } .b-kairat i { animation:none; } @keyframes b-diamond { from { clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%); } to { clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,50% -100%,200% 50%,50% 200%,-100% 50%,50% -100%); } }
+/* луч маяка обходит экран */
+.b-kaspiy { background:#04121c; mask-image:conic-gradient(from 200deg at 50% 100%,transparent var(--turn),#000 0); animation:burst-gone 0s 1.6s forwards,b-beam .95s cubic-bezier(.5,0,.3,1) .5s both; } .b-kaspiy i { background:none; animation:none; } .b-kaspiy svg { fill:#fff0be; } .b-kaspiy::after { content:''; position:absolute; inset:0; background:conic-gradient(from calc(200deg + var(--turn)) at 50% 100%,rgba(255,240,190,.9),transparent 26deg); animation:b-beam .95s cubic-bezier(.5,0,.3,1) .5s both; } @keyframes b-beam { from { --turn:0deg; } to { --turn:320deg; } }
+/* языки пламени */
+.b-kyzylzhar i { background:linear-gradient(0deg,#c4151c,#ff6a2b 70%,#ffc04a); border-radius:90% 0 0 0/22% 0 0 0; height:118%; margin-top:-10vh; transform-origin:50% 100%; animation-name:b-burn; } .b-kyzylzhar i:nth-child(even) { border-radius:0 90% 0 0/0 30% 0 0; } @keyframes b-burn { 30% { transform:scaleY(1.05); } to { transform:scaleY(0); } }
+/* стрела рассекает */
+.b-okzhetpes { animation:burst-gone 0s 1.5s forwards,b-arrow .75s cubic-bezier(.7,0,.2,1) .55s both; } .b-okzhetpes i { animation:none; } @keyframes b-arrow { from { clip-path:polygon(0 0,130% 0,150% 50%,130% 100%,0 100%,0 50%); } to { clip-path:polygon(130% 0,130% 0,150% 50%,130% 100%,130% 100%,150% 50%); } }
+/* три створки поднимаются */
+.b-ordabasy i { animation-name:b-rise; animation-delay:calc(.5s + round(down,var(--i),2)*.09s); } .b-ordabasy i:nth-child(4n+3), .b-ordabasy i:nth-child(4n+4) { background:#fff; } .b-ordabasy svg { fill:#e23a44; }
+/* порода трескается */
+.b-shakhter { animation:burst-gone 0s 1.6s forwards,b-shake .4s steps(6) .15s; } .b-shakhter i { position:absolute; inset:0; background:linear-gradient(160deg,#f26a14,#8a3405); display:none; } .b-shakhter i:nth-child(-n+2) { display:block; animation:b-crackl .8s cubic-bezier(.7,0,.3,1) .6s both; clip-path:polygon(0 0,58% 0,44% 18%,56% 34%,40% 52%,54% 68%,43% 84%,50% 100%,0 100%); } .b-shakhter i:nth-child(2) { animation-name:b-crackr; background:linear-gradient(160deg,#d9570c,#5f2304); clip-path:polygon(100% 0,57.8% 0,43.8% 18%,55.8% 34%,39.8% 52%,53.8% 68%,42.8% 84%,49.8% 100%,100% 100%); } @keyframes b-crackl { to { transform:translate(-70%,12%) rotate(-9deg); } } @keyframes b-crackr { to { transform:translate(80%,10%) rotate(8deg); } } @keyframes b-shake { 20% { transform:translate(8px,-5px); } 60% { transform:translate(-9px,6px); } }
+/* солнце встаёт над полем */
+.b-tobol { mask-image:radial-gradient(circle at 50% 100%,transparent var(--hole),#000 calc(var(--hole) + .4%)); animation:burst-gone 0s 1.5s forwards,b-sun .85s cubic-bezier(.6,0,.3,1) .5s both; } .b-tobol i { animation:none; background:#ffe014; } .b-tobol i:nth-child(even) { background:#0f8a3c; } .b-tobol svg { fill:#063a1b; } @keyframes b-sun { from { --hole:0%; } to { --hole:130%; } }
+/* створки ворот */
+.b-turan { perspective:1500px; } .b-turan i { border-left:2px solid rgba(255,215,106,.5); } .b-turan i:nth-child(-n+3) { animation:b-left .95s cubic-bezier(.6,0,.3,1) .5s both; } .b-turan i:nth-child(n+4) { animation:b-right .95s cubic-bezier(.6,0,.3,1) .5s both; } .b-turan i:nth-child(3) { border-right:5px solid #ffd76a; } .b-turan svg { fill:#ffd76a; }
+/* медь стекает */
+.b-ulytau i { background:linear-gradient(180deg,#f2b184,#c06a35 45%,#9a4c20); border-radius:0 0 50% 50%/0 0 9vh 9vh; height:110%; animation-name:b-drop; animation-delay:calc(.45s + mod(var(--i)*3,5)*.09s); } .b-ulytau svg { fill:#2a1003; }
+/* звезда раскрывается */
+.b-zhenis { animation:burst-gone 0s 1.5s forwards,b-star .85s cubic-bezier(.7,0,.2,1) .55s both; } .b-zhenis i { animation:none; } @keyframes b-star { from { clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%,50% 50%); } to { clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,50% -250%,128% -58%,336% -43%,175% 91%,226% 293%,50% 184%,-126% 293%,-75% 91%,-236% -43%,-28% -58%,50% -250%); } }
+@media (prefers-reduced-motion:reduce) { .burst { display:none; } .phase-word, .on-strike :is(.hit-name,.hit-score,.flip) { animation:none !important; } .hit-notes { animation:none; } }

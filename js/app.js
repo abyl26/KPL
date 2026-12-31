@@ -7,6 +7,7 @@ import { oneAtATime, pollEvery } from './live.js';
 import { readCache, writeCache } from './cache.js';
 import { t } from './i18n.js';
 import * as views from './views.js';
+import { tellMark } from './world.js';
 import { compareView } from './report.js';
 import { matchDay, seasonCalendar } from './fans.js';
 import { fanView } from './hub.js';
@@ -80,16 +81,30 @@ function visible() {
   return sampled;
 }
 // Адрес с ?goal показывает пример анимации, в базу ничего не пишется.
-let preview = new URLSearchParams(location.search).has('goal');
+// ?goal=shakhter показывает вспышку другого клуба, ?moments особые кадры.
+const asks = new URLSearchParams(location.search);
+let preview = asks.has('goal'), special = asks.has('moments');
 
 function showPreview() {
-  const [home, away] = ['kairat', 'aktobe'];
+  const asked = asks.get('goal'), home = state?.clubs.some(c => c.id === asked) ? asked : 'kairat', away = home === 'aktobe' ? 'kairat' : 'aktobe';
   if (!preview || !state?.clubs.some(c => c.id === home)) return;
   preview = false;
   const hero = state.players.find(p => p.clubId === home && PLAYERS[p.id]?.[0] === 'FW' && bust(p.id));
   celebrate(goalView({ ...themed(state), players: [{ ...hero, id: hero?.id ?? 'demo', name: `${hero?.name ?? ''} (${t('example', lang)})`.trim() }] },
     { event: { type: 'goal', playerId: hero?.id ?? 'demo', minute: 23 }, match: { homeId: home, awayId: away },
       before: { home: 0, away: 0 }, after: { home: 1, away: 0 }, scorerId: home }, lang));
+}
+
+function showSpecial() {
+  const squad = state?.players.filter(p => p.clubId === 'kairat' && bust(p.id)) ?? [];
+  if (!special || squad.length < 3) return;
+  special = false;
+  const men = squad.map((p, i) => i < 3 ? { ...p, name: `${p.name} (${t('example', lang)})` } : p), hero = men.find(p => PLAYERS[p.id]?.[0] === 'FW') ?? men[0];
+  const match = { id: 'demo', homeId: 'kairat', awayId: 'aktobe', ratings: {} };
+  const events = [12, 55, 89].map((minute, i) => ({ id: `d${i}`, matchId: 'demo', clubId: 'kairat', playerId: hero.id, type: 'goal', minute }));
+  const world = { ...themed(state), players: [...men.map(p => p.id === hero.id && !p.name.includes('(') ? { ...p, name: `${p.name} (${t('example', lang)})` } : p), ...state.players.filter(p => p.clubId !== 'kairat')], events };
+  const goal = (i, tally) => ({ event: events[i], match, before: { home: i, away: 1 }, after: { home: i + 1, away: 1 }, scorerId: 'kairat', tally });
+  for (const m of [goal(1, 2), goal(2, 3), { event: { ...events[0], type: 'missed', minute: 74 }, match }, { phase: 'half', match }, { phase: 'full', match }, { phase: 'best', match, playerId: hero.id, mark: 9.1 }]) celebrate(momentView(world, m, lang));
 }
 
 // Выбранная на поле команда переживает обновление счёта.
@@ -135,6 +150,7 @@ async function reload(only) {
   for (const moment of newMoments(before, state ?? { events: [], matches: [] }, Date.now())) celebrate(momentView(themed(state), moment, lang));
   showPreview();
   showCards();
+  showSpecial();
 }
 const refresh = oneAtATime(reload);
 
@@ -154,7 +170,8 @@ function render() {
   // Переключатель тестовых результатов; пропадёт сам, когда начнётся настоящий сезон.
   const other = sample ? ['?real', 'showReal'] : state && useSample('', state) ? ['?', 'showSample'] : null;
   $('demo').innerHTML = `${note ? `<span>${note}</span>` : ''}${other ? `<a href="./${other[0]}${views.escapeHtml(location.hash)}">${t(other[1], lang)}</a>` : ''}`;
-  $('demo').hidden = !$('demo').textContent;
+  // В играх счёта нет, пометка о тестовых матчах там лишняя.
+  $('demo').hidden = !$('demo').textContent || ['guess', 'eleven'].includes(page) && !failed;
   $('tabs').innerHTML = views.tabsView(page, lang);
   if (!state) {
     // Данные не пришли вовсе: вместо вечной загрузки говорим об этом.
@@ -181,6 +198,8 @@ function render() {
     search: () => searchView(lang),
     fan: () => fanView(data, lang, now, { mine, install: installWay() }),
     posts: () => posts ? posts.postsView(themed(state), lang, now) : (import('./posts.js').then(m => { posts = m; render(); }), `<p class="loading" role="status"><i aria-hidden="true"></i>${t('storyWait', lang)}</p>`),
+    guess: () => play('guess'),
+    eleven: () => play('eleven'),
     news: () => views.newsView(data, lang),
     transfers: () => views.transfersView(data, id, lang),
   };
@@ -215,6 +234,22 @@ function render() {
   }
   document.documentElement.lang = lang === 'kz' ? 'kk' : 'ru';
   $('lang').textContent = lang === 'ru' ? 'ҚАЗ' : 'РУС';
+}
+
+// Игры подгружаем, только когда их открыли.
+let games = null;
+function play(kind) {
+  if (games) return games[kind]();
+  import('./games.js').then(m => {
+    games = m.createGames({ data: () => { const s = visible(); return themed({ ...s, players: roster(s.players) }); }, lang: () => lang, render, draw: drawEleven });
+    render();
+  }).catch(() => {});
+  return `<p class="loading" role="status"><i aria-hidden="true"></i>${t('storyWait', lang)}</p>`;
+}
+async function drawEleven(team) {
+  const box = $('story');
+  box.innerHTML = `<p class="loading" role="status"><i aria-hidden="true"></i>${t('storyWait', lang)}</p>`; box.showModal();
+  try { showPicture(box, await (await import('./story.js')).makeStory('eleven', themed(state), { team, lang }), 'kpl-eleven.png'); } catch { pictureFailed(box); }
 }
 
 function ratesOf(data, id, sample) {
@@ -282,6 +317,7 @@ $('app').addEventListener('keydown', e => {
 });
 $('app').addEventListener('input', e => {
   if (e.target.dataset.mark) { draft.marks[e.target.dataset.mark] = Number(e.target.value); return showDraft(); }
+  if (games?.input(e.target)) return;
   if (e.target.id !== 'q') return;
   query = e.target.value;
   $('found').innerHTML = searchResults(themed(visible()), query, lang);
@@ -325,6 +361,8 @@ $('app').addEventListener('click', e => {
   if (whole) return saveFile(`kpl-${whole}.ics`, seasonCalendar(themed(visible()), whole, lang));
   if (e.target.closest('[data-install]')) { installer?.prompt(); installer = null; return render(); }
   if (e.target.closest('[data-share]')) return share(e.target.closest('[data-share]'));
+  if (e.target.closest('[data-told]')) return tellMark(e.target.closest('[data-told]'));
+  if (games?.click(e.target)) return;
   const drawn = e.target.closest('[data-story]');
   if (drawn) return story(drawn);
   if (e.target.closest('[data-post]')) return post(e.target.closest('[data-post]'));
@@ -384,7 +422,7 @@ addEventListener('hashchange', e => {
   const same = url => /#\/(match|club|player)\/[^/]+|#\/compare|#\/clubs|#\/table\/whatif/.exec(url)?.[0];
   const stay = same(e.newURL) && same(e.newURL) === same(e.oldURL);
   let done = false;
-  const show = () => { done = true; if (!stay) scrollTo(0, 0); render(); };
+  const show = () => { done = true; if (!stay) { games?.leave(); scrollTo(0, 0); } render(); };
   if (stay || !document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) return show();
   // Эмблема, на которую нажали, перелетает в шапку клуба.
   const flying = pressed?.isConnected && location.hash.startsWith('#/club/') ? pressed : null;

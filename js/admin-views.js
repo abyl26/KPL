@@ -88,7 +88,7 @@ export const readForm = (kind, values) => readers[kind](values);
 const option = (value, label, selected) => `<option value="${h(value)}"${value === selected ? ' selected' : ''}>${h(label)}</option>`;
 const field = (label, html) => `<label>${label}${html}</label>`;
 const input = (name, type = 'text', value = '') => `<input name="${name}" type="${type}" value="${h(value)}">`;
-const EVENTS = [['goal', '⚽ Гол'], ['penalty', 'Пенальти'], ['own_goal', 'Автогол'], ['yellow', '🟨 Жёлтая'], ['red', '🟥 Красная'], ['sub', '🔁 Замена']];
+const EVENTS = [['goal', '⚽ Гол'], ['penalty', 'Пенальти'], ['missed', 'Незабитый пенальти'], ['own_goal', 'Автогол'], ['yellow', '🟨 Жёлтая'], ['red', '🟥 Красная'], ['sub', '🔁 Замена']];
 
 const PERIODS = { first: '1-й тайм', half: 'перерыв', second: '2-й тайм' };
 const STATUSES = { scheduled: 'не начат', finished: 'окончен', postponed: 'перенесён' };

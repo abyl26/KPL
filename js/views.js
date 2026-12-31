@@ -1,3 +1,4 @@
+import { WORLD, living, guide } from './world.js';
 import { clubStats } from './clubstats.js';
 import { THEMES, themeStyle } from './themes.js';
 import { climb, score, standings, form, ranking, headToHead } from './domain.js';
@@ -137,6 +138,10 @@ const rank = id => { const i = TABLE_2026.findIndex(r => r[0] === id); return i 
 
 // Афиша: матч избранного клуба, а без него самый сильный матч ближайшего тура.
 // Новички, у которых есть фото в новом клубе.
+// Вход в игры с главной.
+const playLinks = lang => `<nav class="play"><a href="#/guess"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-7 8-7s8 2 8 7"/></svg>${t('fGuess', lang)}<small>${t('fGuessHint', lang)}</small></a>`
+  + `<a href="#/eleven"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4zM4 12h16"/><circle cx="12" cy="12" r="3"/></svg>${t('fEleven', lang)}<small>${t('fElevenHint', lang)}</small></a></nav>`;
+
 function newcomers(state, lang) {
   const cards = [...state.transfers].sort((a, b) => b.date.localeCompare(a.date)).flatMap(x => {
     const club = state.clubs.find(c => c.name.ru === x.to || c.name.kz === x.to);
@@ -326,7 +331,7 @@ export function matchesView(state, lang, now, filter = 'all', favorites = [], mi
   const rounds = [...new Set(rest.map(m => m.round))].sort((a, b) => kind === 'results' ? b - a : a - b);
   return rail(state, lang, favorites) + '<div class="feed">' + (filter === 'all' ? top(state, lang, now, favorites, mine, stage) : '') + (picker ? `<div class="listbar">${picker}${menu}</div>` : menu) + block(`★ ${t('myMatches', lang)}`, starred) + block('LIVE', live, ' class="live"')
     + rounds.map(r => picker && rounds.length === 1 ? `<section class="block">${cards(rest)}</section>` : block(`${t('round', lang)} ${h(r)}`, rest.filter(m => m.round === r))).join('') + poster
-    + (filter === 'all' ? (mine === null ? chooseClub(state, lang) : mine && mine !== '-' ? myClub(state, mine, lang) : '') + roundReport(state, lang) + newcomers(state, lang) + headlines(state, lang) : '') + `</div>${miniTable(state, lang)}`;
+    + (filter === 'all' ? playLinks(lang) + (mine === null ? chooseClub(state, lang) : mine && mine !== '-' ? myClub(state, mine, lang) : '') + roundReport(state, lang) + newcomers(state, lang) + headlines(state, lang) : '') + `</div>${miniTable(state, lang)}`;
 }
 
 // Клуб из базы или только название (вылетевшие в базе не числятся).
@@ -441,7 +446,7 @@ export function tableView(state, lang, tab, whatif = '') {
   return `${menu}<table class="standings"><thead><tr><th>#</th><th></th>${head}</tr></thead><tbody>${body}</tbody></table>${rows[0]?.played && !side ? zones(lang) : ''}`;
 }
 
-const ICONS = { goal: '⚽', penalty: '⚽', own_goal: '⚽', yellow: '<em class="yc"></em>', red: '<em class="rc"></em>', sub: '⇄' };
+const ICONS = { goal: '⚽', penalty: '⚽', own_goal: '⚽', yellow: '<em class="yc"></em>', red: '<em class="rc"></em>', sub: '⇄', missed: '<em class="mp">✕</em>' };
 
 // Ход матча по таймам: у каждого тайма свой счёт.
 function timeline(state, match, lang) {
@@ -593,19 +598,24 @@ export function clubView(state, id, lang, now = new Date(), favorites = [], tab 
   const head = (key, name) => `<h3 class="sign">${art ? `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${art.mark}"/></svg>` : ''}${art?.heads[key]?.[lang] ?? t(name, lang)}</h3>`;
   const parts = { trophies: trophies(history, lang, head('trophies', 'trophies')), faces: faces(own, club, lang, head('faces', 'faces')),
     moments: moments(history, lang, head('moments', 'moments')), arena: info?.stadium ? groundCard(history.ground, info, lang, head('arena', 'home')) : '' };
+  // Порядок этих блоков у каждого клуба свой.
+  const blocks = {
+    next: next.length ? `${head('next', 'nextMatch')}${nextPoster(state, next[0], lang)}` : '', people: leadersView(state, id, lang, head('leaders', 'whoIsWho')),
+    season: steps(state, id, played, lang), faces: parts.faces, news: clubNewsView(state, id, lang), moves: movesView(state, id, lang),
+    results: last.length && open === 'overview' ? `${head('results', 'results')}${games(last)}` : '', record: row.played ? record : '',
+    guide: WORLD[id] ? guide(state, id, lang, head('guide', 'guideTitle')) : '',
+  };
   const road = roadFacts(state, id, lang) ? `<h3>${t('roadTitle', lang)}</h3><section class="atlas">${leagueMap(state, lang, id, x => `#/club/${x}`)}${roadFacts(state, id, lang)}</section>` : '';
   const body = open === 'squad'
     ? (squad ? `${COACHES[id] ? `<p class="boss lead">${coachFace(id)}<span><small>${t('coach', lang)}</small><strong>${h(COACHES[id])}</strong></span></p>` : ''}${squad}<p class="note">${t('rosterHint', lang)}</p><p class="note">${t('squadNote', lang)} ${t('photoSource', lang)} ${t('coachSource', lang)}</p>${sofaNote('ratingAvg', lang)}` : empty(lang))
     : open === 'stats' ? clubStats(state, id, lang)
-    : (has('overview') ? summary + (next.length ? `<h3>${t('nextMatch', lang)}</h3>${nextPoster(state, next[0], lang)}` : '') + leadersView(state, id, lang, head('leaders', 'whoIsWho'))
-        + steps(state, id, played, lang) + parts.faces + clubNewsView(state, id, lang) + movesView(state, id, lang)
-        + (last.length && open === 'overview' ? `<h3>${t('results', lang)}</h3>${games(last)}` : '') + (row.played ? record : '') + (art ? '' : facts) : '')
+    : (has('overview') ? summary + (WORLD[id]?.order ?? Object.keys(blocks)).map(k => blocks[k] ?? '').join('') + (art ? '' : facts) : '')
       + (has('matches') ? rivals(state, id, lang) + road + (open === 'matches' ? games(mine) || empty(lang) : '') : '')
       + (has('history') ? (art?.order ?? Object.keys(parts)).filter(k => k !== 'faces').map(k => parts[k]).join('') + gallery(id, lang) : '');
   const line = [info?.city[lang], info?.stadium].filter(Boolean).join(', ');
   const key = (label, value) => value ? `<div><b>${value}</b><small>${t(label, lang)}</small></div>` : '';
   const keys = key('founded', theme.founded) + key('champs', history.titles.length) + key('cupsShort', history.cups.length) + key('place26', before + 1);
-  return `<div class="clubpage" data-club="${h(id)}"><div class="clubhead p-${theme.pattern ?? 'plain'}" style="${themeStyle(id)};--home:${color(club.color)};--ink:${ink(color(club.color))}" data-look="${art?.look ?? 'center'}">`
+  return `<div class="clubpage" data-club="${h(id)}" data-form="${theme.form ?? ''}" style="${themeStyle(id)}"><div class="clubhead p-${theme.pattern ?? 'plain'}" style="${themeStyle(id)};--home:${color(club.color)};--ink:${ink(color(club.color))}" data-look="${art?.look ?? 'center'}">`
     + (SHOTS[`${id}-hero`] ? `<img class="backdrop" src="img/shots/${h(id)}-hero.webp" alt="" fetchpriority="high" style="object-position:${FOCUS[id]}">` : '')
     + `<div class="lockup">${crest(club, 'xl')}<div class="title"><h2>${h(club.name[lang])}</h2>${art ? `<p class="motto">${h(art.motto[lang])}</p>` : ''}${line ? `<p>${h(line)}</p>` : ''}</div></div>`
     + (keys ? `<div class="keys">${keys}</div>` : '') + (SHOTS[`${id}-hero`] ? credit(`${id}-hero`, lang) : '')
@@ -616,8 +626,8 @@ export function clubView(state, id, lang, now = new Date(), favorites = [], tab 
 
 // Автор и лицензия обязательны для фото с Wikimedia Commons.
 // Фото из Wikimedia лежат в places, снимки с сайтов клубов и СМИ в shots.
-const pic = name => `img/${SHOTS[name] ? 'shots' : 'places'}/${name}.webp`;
-const credit = (name, lang) => {
+export const pic = name => `img/${SHOTS[name] ? 'shots' : 'places'}/${name}.webp`;
+export const credit = (name, lang) => {
   const [author, link] = SHOTS[name] ?? [PLACES[name].slice(0, 2).join(', '), PLACES[name][2]];
   return `<a class="credit" href="${h(link)}" target="_blank" rel="noopener">${t('photoBy', lang)}: ${h(author)}</a>`;
 };
@@ -629,7 +639,7 @@ const CUPS = {
 // Герои шапки: лучшие бомбардиры и ассистенты прошлого сезона, затем нападающие и полузащитники.
 // Рассказ о клубе в его собственном виде: мысль, история, вехи и справка.
 const soul = (id, art, facts, lang) => `<section class="soul soul-${h(id)}" style="${themeStyle(id)}"><div class="tale"><h3>${h(SOUL[id].title[lang])}</h3><p class="story">${h(art.story[lang])}</p></div>`
-  + `<ol class="marks" style="--n:${SOUL[id].marks.length}">${SOUL[id].marks.map((m, i) => `<li style="--i:${i}"><b>${h(m.big)}</b><span>${h(m.text[lang])}</span></li>`).join('')}</ol>${facts}</section>`;
+  + `${living(id, lang)}${facts}</section>`;
 function trophies(history, lang, head) {
   const list = ['titles', 'cups'].filter(k => history[k].length).map(k => `<div class="${k}"><svg viewBox="0 0 64 60" fill="currentColor" aria-hidden="true">${CUPS[k]}</svg>`
     + `<b>${history[k].length}</b><strong>${t(k, lang)}</strong><ul>${history[k].map(y => `<li>${y}</li>`).join('')}</ul></div>`).join('');

@@ -212,12 +212,38 @@ async function drawTable(ctx, state, own, mine, lang, sample) {
 }
 
 // kind: match, lineup, player, round, table. Возвращает PNG.
-export async function makeStory(kind, state, { match, clubId, player, round, stats, own, mine, lang, sample }) {
+// Свой состав болельщика: места уже расставлены, кружок в цвет клуба игрока.
+async function drawEleven(ctx, state, { formation, slots }, lang) {
+  const men = slots.map(id => state.players.find(p => p.id === id));
+  if (!men.every(Boolean)) throw new Error('eleven');
+  const faces = new Map(await Promise.all(men.map(async p => [p.id, await picture(chest(p.id))]))), logos = new Map(await Promise.all([...new Set(men.map(p => p.clubId))].map(async id => [id, await emblem(id)])));
+  base(ctx, '#0a3d2b'); shade(ctx, 0, 700, '#e5b325cc', '#e5b32500');
+  write(ctx, t('eMine', lang), W / 2, 210, 104, { width: W - 120 });
+  write(ctx, formation, W / 2, 312, 50, { font: TEXT, weight: 500 });
+  Object.assign(ctx, { strokeStyle: 'rgba(255,255,255,.26)', lineWidth: 4 });
+  ctx.strokeRect(60, 400, W - 120, 1230); ctx.strokeRect(290, 1420, 500, 210); ctx.beginPath(); ctx.arc(W / 2, 400, 150, 0, Math.PI); ctx.stroke();
+  const sizes = [1, ...formation.split('-').map(Number)], step = 1100 / sizes.length;
+  let at = 0;
+  sizes.forEach((n, r) => { for (let i = 0; i < n; i++) {
+    const p = men[at++], x = 60 + (W - 120) * (i + .5) / n, y = 1530 - r * step - 40, size = n > 4 ? 142 : 164, img = faces.get(p.id), logo = logos.get(p.clubId);
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, size / 2, 0, Math.PI * 2); ctx.fillStyle = theme(p.clubId).main; ctx.fill(); ctx.clip();
+    if (img) ctx.drawImage(img, x - size / 2, y - size / 2, size, size); else write(ctx, last(p.name)[0], x, y, 70);
+    ctx.restore(); ctx.beginPath(); ctx.arc(x, y, size / 2, 0, Math.PI * 2); ctx.strokeStyle = WHITE; ctx.lineWidth = 5; ctx.stroke();
+    if (logo) { ctx.beginPath(); ctx.arc(x + size * .4, y - size * .34, 35, 0, Math.PI * 2); ctx.fillStyle = WHITE; ctx.fill(); contain(ctx, logo, x + size * .4, y - size * .34, 50); }
+    const label = last(p.name), wide = (W - 120) / n - 12;
+    fitSize(ctx, label, 31, wide - 20); const w = ctx.measureText(label).width + 22;
+    box(ctx, x - w / 2, y + size / 2 - 8, w, 48, 8, WHITE); write(ctx, label, x, y + size / 2 + 17, 31, { color: NAVY, width: wide - 20 });
+  } });
+  finish(ctx, lang, false, t('photoSource', lang));
+}
+
+export async function makeStory(kind, state, { team, match, clubId, player, round, stats, own, mine, lang, sample }) {
   const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H }), ctx = canvas.getContext('2d');
   await Promise.all([`700 40px ${DISPLAY}`, `500 40px ${TEXT}`].map(f => document.fonts.load(f, 'АқҚ1'))).catch(() => {});
   if (kind === 'match') await drawMatch(ctx, state, match, lang, sample);
   else if (kind === 'lineup') await drawLineup(ctx, state, match, clubId, lang, sample);
   else if (kind === 'player') await drawPlayer(ctx, state, player, stats, lang, sample);
+  else if (kind === 'eleven') await drawEleven(ctx, state, team, lang);
   else if (kind === 'round') await drawRound(ctx, state, round, lang, sample);
   else await drawTable(ctx, state, own, mine, lang, sample);
   return new Promise((done, fail) => canvas.toBlob(b => b ? done(b) : fail(new Error('canvas')), 'image/png'));
