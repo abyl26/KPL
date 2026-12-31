@@ -29,4 +29,7 @@ export const THEMES = {
 // Цвета из базы заменяются на точные клубные; новые клубы остаются как есть.
 export const themed = state => state && { ...state, clubs: state.clubs.map(c => THEMES[c.id] ? { ...c, color: THEMES[c.id].main } : c) };
 
+// Сайт в цвете своего клуба: подсветка, кнопки, отметки. Текст на ней всегда тёмный.
+export const fanStyle = id => THEMES[id] ? `--sky:${THEMES[id].accent};--gold:${THEMES[id].accent};--accent:${THEMES[id].accent}` : '';
+
 export const themeStyle = id => THEMES[id] ? `--main:${THEMES[id].main};--deep:${THEMES[id].deep};--accent-club:${THEMES[id].accent};--shade:${THEMES[id].shade ?? THEMES[id].deep};--emblem:url(img/crests/${id}.png);--stage:${THEMES[id].shade ? '#1c150a' : THEMES[id].main};--enter:${THEMES[id].from}` : '';

@@ -4,7 +4,7 @@ import { SOFA } from './sofa.js';
 import { PLAYERS } from './squads.js';
 import { seasons } from './seasons.js';
 import { rate, season, sofaNote } from './rating.js';
-import { bust, chest } from './photos.js';
+import { bust, chest, figure } from './photos.js';
 import { themeStyle } from './themes.js';
 import { crest, escapeHtml as h } from './views.js';
 import { t } from './i18n.js';
@@ -127,4 +127,4 @@ export const versus = (name, x, y, format = String, low = false) => {
   const max = Math.max(x, y) || 1, win = low ? x < y : x > y;
   return `<li class="versus"><b${win ? ' class="win"' : ''}>${format(x)}</b><span>${name}</span><b${x !== y && !win ? ' class="win"' : ''}>${format(y)}</b><i style="--w:${Math.round(x / max * 100)}%"></i><i style="--w:${Math.round(y / max * 100)}%"></i></li>`;
 };
-export const face = id => chest(id) ? `<img class="face bust" src="${chest(id)}" alt="" loading="lazy" width="240" height="240">` : '<i class="face bust none"></i>';
+export const face = id => chest(id) ? `<img class="face bust" src="${chest(id)}" alt="" loading="lazy" width="240" height="240">` : figure('face bust none');

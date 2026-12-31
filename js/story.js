@@ -1,0 +1,167 @@
+// Картинка 1080×1920 для сторис: матч, состав, игрок или таблица в стиле нашей ТВ-графики.
+import { score, standings } from './domain.js';
+import { THEMES } from './themes.js';
+import { SHOTS } from './shots.js';
+import { CRESTS } from './crests.js';
+import { bust, chest } from './photos.js';
+import { arrange } from './pitch.js';
+import { PLAYERS, COACHES } from './squads.js';
+import { formatKickoff, liveMinute } from './time.js';
+import { season } from './rating.js';
+import { t } from './i18n.js';
+
+const W = 1080, H = 1920, WHITE = '#f4f7f9', NAVY = '#0a1420';
+const DISPLAY = "Geologica, 'Golos Text', sans-serif", TEXT = "'Golos Text', sans-serif";
+const theme = id => THEMES[id] ?? { main: '#24506e', deep: '#0b1b2a', accent: '#fec50c' };
+const last = name => name.split(' ').at(-1);
+
+// Подбирает размер букв, чтобы строка влезла в ширину.
+export function fitSize(ctx, text, size, width, font = DISPLAY, weight = 700) {
+  let n = size;
+  do { ctx.font = `${weight} ${n}px ${font}`; } while (ctx.measureText(text).width > width && (n -= 2) > 16);
+  return n;
+}
+
+// Что будет на картинке матча: отделено от рисования, чтобы проверять тестами.
+export function matchFacts(state, match, lang, now = new Date()) {
+  const goals = match.status === 'scheduled' || match.status === 'postponed' ? null : score(match, state.events);
+  const kickoff = formatKickoff(match.kickoff, lang), minute = match.status === 'live' ? liveMinute(match, now) : null;
+  const scored = home => state.events.filter(e => e.matchId === match.id && ['goal', 'penalty', 'own_goal'].includes(e.type) && ((e.clubId === match.homeId) !== (e.type === 'own_goal')) === home)
+    .sort((a, b) => a.minute - b.minute).map(e => `${last(state.players.find(p => p.id === e.playerId)?.name ?? '')} ${e.minute}'`.trim());
+  return { score: goals ? `${goals.home}:${goals.away}` : null, home: goals ? scored(true) : [], away: goals ? scored(false) : [],
+    note: match.status === 'finished' ? t('finished', lang) : minute ? minute.kind === 'half' ? t('half', lang) : minute.text : match.status === 'postponed' ? t('postponed', lang)
+      : kickoff.time === '00:00' ? kickoff.date : `${kickoff.date}, ${kickoff.time}`,
+    round: `${t('round', lang)} ${match.round}` };
+}
+
+const picture = src => src ? new Promise(done => { const img = new Image(); img.onload = () => done(img); img.onerror = () => done(null); img.src = src; }) : Promise.resolve(null);
+const emblem = id => picture(CRESTS.has(id) ? `img/crests/${id}.png` : null);
+const place = id => picture(SHOTS[`${id}-hero`] ? `img/shots/${id}-hero.webp` : null);
+
+function write(ctx, text, x, y, size, { width = W - 120, color = WHITE, align = 'center', font = DISPLAY, weight = 700 } = {}) {
+  fitSize(ctx, text, size, width, font, weight);
+  Object.assign(ctx, { fillStyle: color, textAlign: align, textBaseline: 'middle' });
+  ctx.fillText(text, x, y);
+}
+function contain(ctx, img, x, y, size) {
+  if (!img) return;
+  const k = size / Math.max(img.width, img.height);
+  ctx.drawImage(img, x - img.width * k / 2, y - img.height * k / 2, img.width * k, img.height * k);
+}
+function cover(ctx, img, x, y, w, h) {
+  const k = Math.max(w / img.width, h / img.height);
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.drawImage(img, x + (w - img.width * k) / 2, y + (h - img.height * k) / 2, img.width * k, img.height * k); ctx.restore();
+}
+function box(ctx, x, y, w, h, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
+function shade(ctx, y, h, from, to) { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, from); g.addColorStop(1, to); ctx.fillStyle = g; ctx.fillRect(0, y, W, h); }
+
+function base(ctx, color) { ctx.fillStyle = color; ctx.fillRect(0, 0, W, H); }
+function finish(ctx, lang, sample, credit) {
+  box(ctx, W / 2 - 150, 1716, 118, 62, 10, '#fec50c'); write(ctx, lang === 'kz' ? 'ҚПЛ' : 'КПЛ', W / 2 - 91, 1749, 36, { color: NAVY });
+  write(ctx, 'Live', W / 2 - 8, 1749, 40, { align: 'left' });
+  write(ctx, 'abyl26.github.io/KPL', W / 2, 1816, 30, { font: TEXT, weight: 500, color: 'rgba(255,255,255,.8)' });
+  if (credit) write(ctx, credit, W / 2, 1862, 22, { font: TEXT, weight: 400, color: 'rgba(255,255,255,.6)' });
+  if (sample) { box(ctx, 190, 74, W - 380, 58, 10, 'rgba(0,0,0,.6)'); write(ctx, t('sampleMark', lang), W / 2, 104, 28, { font: TEXT, weight: 600, width: W - 420 }); }
+}
+
+async function drawMatch(ctx, state, match, lang, sample) {
+  const ids = [match.homeId, match.awayId], facts = matchFacts(state, match, lang);
+  const [a, b, ca, cb] = await Promise.all([place(ids[0]), place(ids[1]), emblem(ids[0]), emblem(ids[1])]);
+  base(ctx, NAVY);
+  // Снимок хозяев сверху, гостей снизу, посередине счёт на полосе.
+  [a, b].forEach((img, i) => {
+    const y = i ? 1110 : 0, h = i ? 810 : 810, { main, deep } = theme(ids[i]);
+    ctx.fillStyle = main; ctx.fillRect(0, y, W, h);
+    if (img) cover(ctx, img, 0, y, W, h);
+    shade(ctx, y, h, i ? `${deep}66` : `${deep}aa`, `${deep}f5`);
+  });
+  const name = id => state.clubs.find(c => c.id === id)?.name[lang] ?? '?';
+  write(ctx, facts.round, W / 2, 196, 40, { font: TEXT, weight: 600 });
+  contain(ctx, ca, W / 2, 430, 300); write(ctx, name(ids[0]), W / 2, 665, 92);
+  if (facts.home.length) write(ctx, facts.home.join('  '), W / 2, 745, 32, { font: TEXT, weight: 500 });
+  ctx.fillStyle = WHITE; ctx.fillRect(0, 810, W, 300);
+  ctx.fillStyle = theme(ids[0]).main; ctx.fillRect(0, 810, 36, 300); ctx.fillStyle = theme(ids[1]).main; ctx.fillRect(W - 36, 810, 36, 300);
+  if (facts.score) { write(ctx, facts.score.replace(':', ' : '), W / 2, 935, 200, { color: NAVY }); write(ctx, facts.note, W / 2, 1060, 38, { color: NAVY, font: TEXT, weight: 600 }); }
+  else write(ctx, facts.note, W / 2, 964, 96, { color: NAVY, width: W - 180 });
+  contain(ctx, cb, W / 2, 1310, 260); write(ctx, name(ids[1]), W / 2, 1520, 92);
+  if (facts.away.length) write(ctx, facts.away.join('  '), W / 2, 1600, 32, { font: TEXT, weight: 500 });
+  const credit = [...new Set(ids.filter((_, i) => [a, b][i]).map(id => SHOTS[`${id}-hero`][0]))].join(', ');
+  finish(ctx, lang, sample, credit && `${t('photoBy', lang)}: ${credit}`);
+}
+
+async function drawLineup(ctx, state, match, clubId, lang, sample) {
+  const line = state.lineups.find(l => l.matchId === match.id && l.clubId === clubId);
+  const list = (line?.players ?? []).map(id => state.players.find(p => p.id === id)).filter(Boolean);
+  if (!list.length) throw new Error('no lineup');
+  const { keeper, lines, sizes } = arrange(list, line.formation, PLAYERS), look = theme(clubId), club = state.clubs.find(c => c.id === clubId);
+  const rival = state.clubs.find(c => c.id === (match.homeId === clubId ? match.awayId : match.homeId));
+  const faces = new Map(await Promise.all(list.map(async p => [p.id, await picture(chest(p.id))]))), logo = await emblem(clubId);
+  base(ctx, look.deep); shade(ctx, 0, 900, `${look.main}cc`, `${look.main}00`);
+  contain(ctx, logo, 150, 260, 170);
+  write(ctx, club?.name[lang] ?? '', 270, 228, 84, { align: 'left', width: W - 330 });
+  write(ctx, `${t('lineupOf', lang)} ${sizes.join('-')}`, 270, 306, 40, { align: 'left', font: TEXT, weight: 500 });
+  // Разметка поля: одна половина и ворота внизу.
+  Object.assign(ctx, { strokeStyle: 'rgba(255,255,255,.22)', lineWidth: 4 });
+  ctx.strokeRect(60, 410, W - 120, 1180); ctx.strokeRect(290, 1380, 500, 210); ctx.beginPath(); ctx.arc(W / 2, 410, 150, 0, Math.PI); ctx.stroke();
+  const rows = [[keeper], ...lines], step = 1080 / rows.length;
+  rows.forEach((row, r) => row.forEach((p, i) => {
+    const x = 60 + (W - 120) * (i + .5) / row.length, y = 1500 - r * step - 40, size = row.length > 4 ? 142 : 160, img = faces.get(p.id);
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, size / 2, 0, Math.PI * 2); ctx.fillStyle = look.main; ctx.fill(); ctx.clip();
+    if (img) ctx.drawImage(img, x - size / 2, y - size / 2, size, size); else write(ctx, String(p.number || last(p.name)[0]), x, y, 70);
+    ctx.restore(); ctx.beginPath(); ctx.arc(x, y, size / 2, 0, Math.PI * 2); ctx.strokeStyle = WHITE; ctx.lineWidth = 5; ctx.stroke();
+    const label = `${p.number ? `${p.number} ` : ''}${last(p.name)}`, wide = (W - 120) / row.length - 12;
+    fitSize(ctx, label, 30, wide - 20); const w = ctx.measureText(label).width + 20;
+    box(ctx, x - w / 2, y + size / 2 - 8, w, 46, 8, WHITE); write(ctx, label, x, y + size / 2 + 16, 30, { color: NAVY, width: wide - 20 });
+  }));
+  write(ctx, `${t('round', lang)} ${match.round}, ${t('against', lang)} ${rival?.name[lang] ?? ''}${COACHES[clubId] ? `. ${t('coach', lang)}: ${COACHES[clubId]}` : ''}`, W / 2, 1645, 32, { font: TEXT, weight: 500 });
+  finish(ctx, lang, sample, t('photoSource', lang));
+}
+
+async function drawPlayer(ctx, state, p, stats, lang, sample) {
+  const look = theme(p.clubId), club = state.clubs.find(c => c.id === p.clubId), [img, logo] = await Promise.all([picture(bust(p.id)), emblem(p.clubId)]);
+  base(ctx, look.deep); shade(ctx, 0, 1200, look.main, `${look.main}00`);
+  if (p.number) write(ctx, String(p.number), W / 2, 540, 760, { color: 'rgba(255,255,255,.16)', width: W });
+  if (img) ctx.drawImage(img, 90, 250, 900, 900 * img.height / img.width); else contain(ctx, logo, W / 2, 640, 520);
+  shade(ctx, 940, 260, `${look.deep}00`, look.deep); ctx.fillStyle = look.deep; ctx.fillRect(0, 1198, W, 722);
+  const words = p.name.split(' ');
+  write(ctx, words.slice(0, -1).join(' '), W / 2, 1160, 48, { font: TEXT, weight: 500 }); write(ctx, words.at(-1), W / 2, 1250, 120);
+  contain(ctx, logo, W / 2, 1370, 100); write(ctx, club?.name[lang] ?? '', W / 2, 1450, 38, { font: TEXT, weight: 600 });
+  stats.forEach(([n, label], i) => { const x = W * (i + .5) / stats.length; write(ctx, String(n), x, 1560, 84, { color: look.accent, width: W / stats.length - 30 }); write(ctx, label, x, 1630, 28, { font: TEXT, weight: 500, width: W / stats.length - 24 }); });
+  finish(ctx, lang, sample, t('photoSource', lang));
+}
+
+async function drawTable(ctx, state, own, mine, lang, sample) {
+  const rows = standings(state.clubs, state.matches, state.events), look = theme(mine ?? rows[0]?.clubId), logos = await Promise.all(rows.map(r => emblem(r.clubId)));
+  base(ctx, look.deep); shade(ctx, 0, 700, look.main, `${look.main}00`);
+  write(ctx, t(own ? 'myTable' : 'tableNow', lang), W / 2, 222, 72);
+  const step = Math.min(84, 1370 / rows.length);
+  rows.forEach((r, i) => {
+    const y = 330 + i * step, first = r.clubId === mine || (!mine && !i);
+    box(ctx, 60, y, W - 120, step - 6, 8, first ? WHITE : i % 2 ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.1)');
+    const color = first ? NAVY : WHITE, mid = y + (step - 6) / 2 + 2;
+    write(ctx, String(i + 1), 118, mid, 34, { color, width: 60 }); contain(ctx, logos[i], 200, mid - 2, step - 22);
+    write(ctx, state.clubs.find(c => c.id === r.clubId)?.name[lang] ?? '', 260, mid, 36, { color, align: 'left', width: 480 });
+    write(ctx, String(r.played), 830, mid, 30, { color, font: TEXT, weight: 500 }); write(ctx, String(r.points), 950, mid, 40, { color });
+  });
+  finish(ctx, lang, sample);
+}
+
+// kind: match, lineup, player, table. Возвращает PNG.
+export async function makeStory(kind, state, { match, clubId, player, stats, own, mine, lang, sample }) {
+  const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H }), ctx = canvas.getContext('2d');
+  await Promise.all([`700 40px ${DISPLAY}`, `500 40px ${TEXT}`].map(f => document.fonts.load(f, 'АқҚ1'))).catch(() => {});
+  if (kind === 'match') await drawMatch(ctx, state, match, lang, sample);
+  else if (kind === 'lineup') await drawLineup(ctx, state, match, clubId, lang, sample);
+  else if (kind === 'player') await drawPlayer(ctx, state, player, stats, lang, sample);
+  else await drawTable(ctx, state, own, mine, lang, sample);
+  return new Promise((done, fail) => canvas.toBlob(b => b ? done(b) : fail(new Error('canvas')), 'image/png'));
+}
+
+// Цифры для карточки игрока: текущий сезон, а пока он не сыграл, итоги 2026 года.
+export function playerNumbers(id, s, last26, lang) {
+  if (s.played) return [[s.played, t('matches', lang)], [s.goals, t('goals', lang)], [s.assists, t('assists', lang)]];
+  if (!last26) return [];
+  const mark = season(id);
+  return [[last26.games, `${t('matches', lang)} 2026`], [last26.goals, t('goals', lang)], ...(mark ? [[mark.toFixed(1), 'Sofascore']] : [])];
+}

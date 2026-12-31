@@ -1,0 +1,107 @@
+/* Последний слой: единые правила отступов и заголовков, «Мой клуб», главная по дням, «Что если?», оценки, картинка. */
+:root { --gap:28px; --pad:16px; --r:10px; --r-big:14px; }
+
+/* Силуэт игрока в форме клуба */
+.figure { display:block; overflow:hidden; }
+.figure .skin, .figure .hair { fill:color-mix(in srgb,var(--main,#24506e) 30%,#a9b8c6); }
+.figure .kit { fill:var(--main,#24506e); } .figure .trim { fill:var(--accent-club,#fff); }
+.figure text { fill:#fff; stroke:rgba(0,0,0,.45); stroke-width:5px; paint-order:stroke; font:700 52px var(--display); }
+.face.bust.none.figure::before, .roster .face.none.figure::before { content:none; }
+.face.none.figure { background:none !important; }
+.token .figure { position:absolute; left:3%; bottom:2.5%; width:94%; height:auto; clip-path:var(--face,polygon(0 0,100% 0,100% 68%,50% 100%,0 68%)); }
+.token .figure .kit { fill:color-mix(in srgb,var(--main) 78%,#000); }
+.token .figure text { font-size:64px; transform:translateY(-14px); }
+.face-slot { display:block; width:44px; height:44px; border-radius:50%; overflow:hidden; background:var(--deep,var(--head)); } .face-slot .figure { width:100%; height:100%; display:block !important; }
+
+/* Выбор клуба */
+.choose { margin:0 0 var(--gap); padding:22px var(--pad) 18px; border-radius:var(--r-big); background:var(--surface); }
+.choose h2 { margin:0; padding:0; background:none; color:var(--text); font:700 24px/1.1 var(--display); clip-path:none; }
+.choose p { margin:8px 0 18px; color:#b9c6d1; max-width:46ch; }
+.choose ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px 4px; }
+.choose li button { width:100%; display:grid; justify-items:center; gap:8px; padding:8px 2px; border:0; border-radius:var(--r); background:none; color:var(--text); font:600 13px/1.15 'Golos Text',sans-serif; cursor:pointer; }
+.choose li button:hover { background:rgba(255,255,255,.07); }
+.choose .crest { width:46px; height:46px; }
+.later { display:block; margin:14px auto 0; padding:12px 18px; border:0; background:none; color:#b9c6d1; font:500 15px 'Golos Text',sans-serif; text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
+
+/* Сводка своего клуба */
+.my-club { position:relative; margin:0 0 var(--gap); border-radius:var(--r-big); overflow:hidden; background:linear-gradient(160deg,var(--deep) 20%,color-mix(in srgb,var(--main) 34%,var(--deep))); }
+.my-club header { max-width:none; margin:0; padding:var(--pad); display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--main); }
+.my-club header a { display:flex; align-items:center; gap:14px; min-width:0; } .my-club header .crest { width:50px; height:50px; }
+.my-club header span, .lead-man span, .best-man span, .fan-best span { display:grid; gap:3px; min-width:0; } 
+.my-club small, .best-man small, .fan-best small { font:500 14px/1.2 'Golos Text',sans-serif; color:inherit; opacity:.82; }
+.my-club header b { font:700 25px/1 var(--display); }
+.my-club header { color:var(--ink); }
+.my-club header button { padding:10px 14px; border:0; border-radius:var(--r); background:rgba(0,0,0,.72); color:#fff; font:600 14px/1 'Golos Text',sans-serif; cursor:pointer; }
+.now-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin:0; padding:14px var(--pad) 0; } .now-row b { font:700 21px/1 var(--display); color:var(--accent-club); } .now-row .form { margin-left:auto; }
+.games { display:grid; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); grid-auto-flow:column; gap:8px; padding:14px var(--pad); }
+.my-club .game { display:grid; grid-template-columns:30px minmax(0,1fr); align-items:center; gap:8px; padding:12px; border-radius:var(--r); background:rgba(0,0,0,.28); }
+.game small, .game strong { grid-column:1/-1; } .game .crest { width:30px; height:30px; } .game b { font:600 16px/1.15 var(--display); overflow-wrap:anywhere; } .game strong { font:700 20px/1 var(--display); }
+.lead-man, .best-man, .fan-best { display:flex; align-items:center; gap:12px; } .lead-man { padding:0 var(--pad); background:rgba(0,0,0,.2); }
+:is(.lead-man,.best-man,.fan-best) .face.bust { width:64px; height:64px; border-radius:0; background:none; flex:none; align-self:end; object-fit:contain; } :is(.lead-man,.best-man,.fan-best) .rate { margin-left:auto; } :is(.lead-man,.best-man,.fan-best) b { font:700 18px/1.1 var(--display); }
+.my-club .about .item { display:block; padding:13px var(--pad); border-top:1px solid rgba(255,255,255,.1); font:600 16px/1.3 'Golos Text',sans-serif; }
+
+/* Главная: после матча, в день матча и во время игры */
+.countdown .scorers-line { position:relative; margin-top:16px; }
+.best-man { position:relative; width:fit-content; max-width:100%; margin:18px auto 0; padding:0 14px 0 8px; border-radius:var(--r); background:rgba(0,0,0,.45); text-align:left; }
+.countdown.after .pick { position:relative; }
+.countdown.today p b { font-size:30px; }
+.feed-events { position:relative; list-style:none; width:min(420px,100%); margin:16px auto 0; padding:4px 14px; border-radius:var(--r); background:rgba(0,0,0,.5); }
+.feed-events li { display:flex; align-items:center; gap:10px; padding:8px 0; font-size:16px; } .feed-events li + li { border-top:1px solid rgba(255,255,255,.12); } .feed-events .crest { width:22px; height:22px; } .feed-events b { min-width:34px; text-align:left; font:700 16px/1 var(--display); } .feed-events .ic { width:20px; font-style:normal; }
+.demo nav { display:flex; gap:4px; } .demo nav button { padding:6px 12px; border:0; border-radius:var(--r); background:rgba(255,255,255,.1); color:inherit; font:500 14px/1.2 'Golos Text',sans-serif; cursor:pointer; } .demo nav button[aria-pressed=true] { background:#ffe08a; color:#2b2408; }
+
+/* Кнопка действия одна на весь сайт */
+.go { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 22px; border:0; border-radius:var(--r); background:var(--gold); color:var(--navy); font:700 16px/1.1 var(--display); cursor:pointer; } .go:disabled { opacity:.45; cursor:default; }
+.own { width:auto; position:relative; z-index:2; margin:10px 0 0 8px; padding:11px 16px; border:0; border-radius:var(--r); background:#fff; color:var(--navy); font:600 15px/1 var(--display); cursor:pointer; }
+button.compare-link { border:0; cursor:pointer; margin-left:8px; }
+:is(button,a,input):focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+
+/* Что если? */
+.whatif { display:grid; gap:var(--gap); margin-top:18px; }
+.lead { margin:0 0 6px; color:#b9c6d1; }
+.if-games ul { list-style:none; margin:10px 0 0; padding:0; border-radius:var(--r); overflow:hidden; background:var(--surface); }
+.if-games li { position:relative; display:grid; grid-template-columns:minmax(0,1fr) 44px 44px minmax(0,1fr); align-items:center; gap:5px; padding:8px 22px; } .if-games li + li { border-top:1px solid var(--line); }
+.if-games li > span { display:flex; align-items:center; gap:6px; min-width:0; font:600 13px/1.15 var(--display); } .if-games li > span:first-child { justify-content:flex-end; text-align:right; } .if-games .crest { width:24px; height:24px; flex:none; }
+.if-games li > button[data-bump]:not(.wipe) { height:48px; border:0; border-radius:var(--r); background:rgba(255,255,255,.09); color:#fff; font:700 22px/1 var(--display); cursor:pointer; touch-action:manipulation; } .if-games li.set > button:not(.wipe) { background:var(--gold) !important; color:var(--navy) !important; }
+.wipe { position:absolute; right:0; top:0; width:24px; height:100%; border:0; background:none; color:#b9c6d1; font-size:18px; cursor:pointer; }
+.if-games .tools { margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; }
+.if-table ol { list-style:none; margin:0 0 14px; padding:0; border-radius:var(--r); overflow:hidden; background:var(--surface); }
+.if-table li { display:grid; grid-template-columns:26px 26px minmax(0,1fr) 40px 26px 36px; align-items:center; gap:8px; padding:7px 12px 7px 9px; border-left:4px solid transparent; } .if-table li + li { border-top:1px solid var(--line); }
+.if-table .crest { width:24px; height:24px; } .if-table b { font:700 15px/1 var(--display); text-align:right; } .if-table a { font:600 16px/1.15 var(--display); } .if-table strong { font:700 18px/1 var(--display); text-align:right; } .if-table small { color:#b9c6d1; text-align:right; }
+.if-table i { font:600 13px/1 'Golos Text',sans-serif; text-align:right; } .if-table .up { color:#4fdc8b; } .if-table .fall { color:#ff7d87; }
+.if-table .z-cl { border-left-color:#3aa0ff; } .if-table .z-co { border-left-color:#2fae6b; } .if-table .z-down { border-left-color:#ff4655; }
+
+/* Оценки болельщиков */
+.fan-rate h3 { margin-top:18px; } .fan-rate > div { display:grid; gap:18px; } .fan-rate h4 { margin:0 0 8px; font:700 18px/1.1 var(--display); }
+.fan-rate ul { list-style:none; margin:0; padding:0; border-radius:var(--r); overflow:hidden; background:var(--surface); }
+.fan-rate li { display:grid; grid-template-columns:44px minmax(0,1fr) auto auto; align-items:center; gap:4px 10px; padding:8px 12px; } .fan-rate li + li { border-top:1px solid var(--line); }
+.fan-rate li .face { width:44px; height:44px; } .fan-rate li > span { font:600 16px/1.2 var(--display); }
+.fan-rate output { min-width:42px; padding:7px 0; border-radius:7px; background:rgba(255,255,255,.09); text-align:center; font:700 16px/1 var(--display); } .fan-rate li.set output { background:var(--gold); color:var(--navy); }
+.fan-rate input { grid-column:1/-1; width:100%; height:32px; margin:0; accent-color:var(--gold); } .fan-rate li:not(.set) input { opacity:.55; }
+.top-man { width:44px; height:44px; border:0; background:none; color:rgba(255,255,255,.3); font-size:22px; cursor:pointer; } .top-man[aria-pressed=true] { color:var(--gold); }
+.fan-rate > .go { position:sticky; bottom:84px; width:100%; margin-top:16px; } .fan-rate > .go:disabled { opacity:1; background:#31485b; color:#b9c6d1; }
+.fan-best { margin:0 0 18px; padding:0 14px 0 8px; border-radius:var(--r); background:linear-gradient(90deg,var(--shade),var(--deep)); color:#fff; }
+
+/* Картинка для сторис */
+#story { width:min(420px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); padding:16px; border:0; border-radius:var(--r-big); background:var(--surface); color:var(--text); }
+#story::backdrop { background:rgba(3,9,15,.86); } #story img { display:block; width:auto; max-width:100%; max-height:calc(100dvh - 150px); margin:0 auto; border-radius:var(--r); }
+#story > div { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:14px; } #story [data-close] { min-height:48px; padding:0 16px; border:0; background:none; color:#b9c6d1; font:500 16px 'Golos Text',sans-serif; cursor:pointer; }
+
+@media (min-width:800px) {
+  .choose ul { grid-template-columns:repeat(8,minmax(0,1fr)); } .choose { padding:26px 24px 18px; }
+  .whatif { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); align-items:start; } .if-games li > span { font-size:16px; }
+  .fan-rate > div { grid-template-columns:1fr 1fr; align-items:start; } .fan-rate > .go { position:static; width:auto; }
+}
+
+.countdown .duel i.now { color:var(--navy); }
+.countdown .duel b { font-size:clamp(17px,5vw,34px); overflow-wrap:normal; }
+.countdown p.when { margin-top:14px; font-size:15px; color:rgba(255,255,255,.85); }
+
+/* Заголовки разделов: один размер, один отступ, одна отметка слева на всех страницах */
+#app :is(.block,.newcomers,.headlines,.round-report,.balance) > h2, #app:not([data-page=club]) :is(.cols > div,.cols > aside,.teams) > h3, #app:not([data-page=club]) > h3, .fan-rate > h3 {
+  margin:var(--gap) 0 12px; padding:0 0 0 12px; border:0; border-left:4px solid var(--gold); background:none; color:var(--text); font:700 20px/1.15 var(--display); clip-path:none; }
+#app .cols > :is(div,aside) > h3:first-child { margin-top:0; }
+#app .block.squad > h2 { border-left-color:var(--accent-club,var(--gold)); }
+#app .match, #app .roster li > a, .if-games ul, .if-table ol, .fan-rate ul { border-radius:var(--r); }
+.clubhead .own { position:absolute; margin:0; right:max(var(--gut,16px),calc(50vw - 504px)); top:62px; width:auto; padding:10px 14px; font-size:14px; }
+@media (min-width:800px) { #app :is(.block,.newcomers,.headlines,.round-report,.balance) > h2, #app:not([data-page=club]) :is(.cols > div,.cols > aside,.teams) > h3, #app:not([data-page=club]) > h3, .fan-rate > h3 { font-size:22px; } }
+#app .plate .tv-mark { display:none; } #app .plate > span { padding:0; background:none; color:inherit; clip-path:none; } #app .plate > em { margin-left:12px; padding:5px 10px; border-radius:6px; }

@@ -3,7 +3,7 @@ import { playerStats, score } from './domain.js';
 import { playerReport, careerReport, face as portrait } from './report.js';
 import { deep } from './deep.js';
 import { t } from './i18n.js';
-import { bust, head } from './photos.js';
+import { bust, head, figure } from './photos.js';
 import { SOFA } from './sofa.js';
 import { career } from './career.js';
 import { seasons, teamByName } from './seasons.js';
@@ -12,7 +12,7 @@ import { PLAYERS } from './squads.js';
 import { THEMES, themeStyle } from './themes.js';
 import { crest, escapeHtml as h, matchCard } from './views.js';
 
-const face = (p, size) => head(p.id) ? `<img class="face" src="${head(p.id)}" alt="" loading="lazy" width="${size}" height="${size}">` : '<i class="face none"></i>';
+const face = (p, size) => head(p.id) ? `<img class="face" src="${head(p.id)}" alt="" loading="lazy" width="${size}" height="${size}">` : `<i class="face-slot" style="${themeStyle(p.clubId)}">${figure('face none')}</i>`;
 
 export const numbers = list => '<div class="numbers">' + list.map(([n, label]) => `<div><b>${n}</b><small>${label}</small></div>`).join('') + '</div>';
 
@@ -110,9 +110,9 @@ export function playerView(state, id, lang, now) {
     .sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff));
   const words = p.name.split(' ');
   return `<div class="person p-${THEMES[p.clubId]?.pattern ?? 'plain'}" style="${themeStyle(p.clubId)}">`
-    + (p.number ? `<span class="shirt" aria-hidden="true">${h(p.number)}</span>` : '') + (bust(p.id) ? `<img class="face" src="${bust(p.id)}" alt="" width="640" height="653">` : '')
+    + (p.number ? `<span class="shirt" aria-hidden="true">${h(p.number)}</span>` : '') + (bust(p.id) ? `<img class="face" src="${bust(p.id)}" alt="" width="640" height="653">` : figure('face'))
     + `<div class="bio">${club ? `<a href="#/club/${h(club.id)}">${crest(club)} ${h(club.name[lang])}</a>` : ''}`
-    + `<h2>${words.length > 1 ? `<small>${h(words.slice(0, -1).join(' '))}</small> ` : ''}${h(words.at(-1))}</h2><dl>${facts}</dl>${SOFA[id]?.[6] && deep(id)?.stats ? `<a class="compare-link" href="#/compare/${h(id)}">${t('compareWith', lang)}</a>` : ''}</div></div>`
+    + `<h2>${words.length > 1 ? `<small>${h(words.slice(0, -1).join(' '))}</small> ` : ''}${h(words.at(-1))}</h2><dl>${facts}</dl>${SOFA[id]?.[6] && deep(id)?.stats ? `<a class="compare-link" href="#/compare/${h(id)}">${t('compareWith', lang)}</a>` : ''}<button type="button" class="compare-link" data-story="player" data-id="${h(id)}">${t('story', lang)}</button></div></div>`
     + `<div class="cols"><div>${lastGames(state, p, games, lang)}${playerReport(state, p, lang)}${careerReport(state, p, lang)}${seasonsView(state, id, lang)}</div><aside><h3>${t('season27', lang)}</h3>`
     + numbers([[s.played, t('matches', lang)], [s.minutes, t('minutes', lang)], [s.goals, t('goals', lang)],
       [s.assists, t('assists', lang)], [s.yellow, t('yellows', lang)], [s.red, t('reds', lang)]])

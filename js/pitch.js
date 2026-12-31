@@ -1,6 +1,6 @@
 // Составы на поле: хозяева и гости у своих ворот; на широком экране поле лежит горизонтально.
 import { PLAYERS, COACHES } from './squads.js';
-import { photo, head, chest } from './photos.js';
+import { photo, head, chest, figure } from './photos.js';
 import { rate, average, season, sofaNote } from './rating.js';
 import { crest, escapeHtml as h } from './views.js';
 import { plate } from './plate.js';
@@ -31,7 +31,7 @@ export function arrange(list, formation, meta) {
 }
 
 // Жетон игрока: форма клуба, из которой выходит портрет; без фото номер.
-export const token = p => `<span class="token f-${THEMES[p.clubId]?.form ?? 'shield'}"><i></i>${chest(p.id) ? `<img src="${chest(p.id)}" alt="">` : `<b>${p.number || h(surname(p)[0])}</b>`}</span>`;
+export const token = p => `<span class="token f-${THEMES[p.clubId]?.form ?? 'shield'}"><i></i>${chest(p.id) ? `<img src="${chest(p.id)}" alt="">` : figure('', p.number || h(surname(p)[0]))}</span>`;
 
 // Значки у игрока: голы, карточки и минута замены.
 function marks(events, id) {
@@ -141,7 +141,7 @@ export function pitch(state, match, lang, meta = PLAYERS) {
 }
 
 // Сборная сезона или тура: у всех одна форма, о клубе говорит эмблема.
-const star = p => `<span class="token f-star"><i></i>${chest(p.id) ? `<img src="${chest(p.id)}" alt="">` : `<b>${p.number || h(surname(p)[0])}</b>`}</span>`;
+const star = p => `<span class="token f-star"><i></i>${chest(p.id) ? `<img src="${chest(p.id)}" alt="">` : figure('', p.number || h(surname(p)[0]))}</span>`;
 export function dream(state, list, formation, lang, mark = season) {
   const { keeper, lines } = arrange(list, formation, PLAYERS);
   const dot = p => {

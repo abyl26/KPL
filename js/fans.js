@@ -98,4 +98,4 @@ export function matchDay(state, match, lang) {
     `DTSTART;VALUE=DATE:${localDay(match.kickoff)}`, `DTEND;VALUE=DATE:${localDay(match.kickoff, 1)}`, `SUMMARY:${safe(name)}`, `DESCRIPTION:${safe(`${t('round', lang)} ${match.round}. ${t('calNote', lang)}`)}`,
     ...(info ? [`LOCATION:${safe(`${info.stadium}, ${info.city[lang]}`)}`] : []), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
 }
-export const matchTools = (match, lang) => `<div class="tools">${match.status === 'scheduled' ? `<button type="button" data-cal="${h(match.id)}">${t('toCalendar', lang)}</button>` : ''}<button type="button" data-share>${t('share', lang)}</button></div>`;
+export const matchTools = (match, lang) => `<div class="tools">${match.status === 'scheduled' ? `<button type="button" data-cal="${h(match.id)}">${t('toCalendar', lang)}</button>` : ''}<button type="button" data-story="match" data-id="${h(match.id)}">${t('story', lang)}</button><button type="button" data-share>${t('share', lang)}</button></div>`;

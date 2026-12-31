@@ -13,6 +13,11 @@ import { tvShow } from './tv.js';
 import { themed, themeStyle } from './themes.js';
 import { demoState, useSample } from './demo.js';
 import { voteView, createVotes } from './vote.js';
+import { pickMine } from './home.js';
+import { whatIfView, bump, fillRound, cleanPicks, applyPicks } from './whatif.js';
+import { createFanRatings, fanRateView, sampleTotals } from './fanrate.js';
+import { playerStats } from './domain.js';
+import { fanStyle } from './themes.js';
 
 // Демо-режим без базы нужен только при разработке, поэтому подгружается по требованию.
 const store = SUPABASE_URL ? createRestStore(SUPABASE_URL, SUPABASE_KEY)
@@ -25,6 +30,32 @@ let query = '';
 // Голосование есть только на настоящем сайте: в примере матчи выдуманы.
 const votes = SUPABASE_URL ? createVotes(SUPABASE_URL, SUPABASE_KEY) : null;
 const tallies = new Map();
+const fanRatings = SUPABASE_URL ? createFanRatings(SUPABASE_URL, SUPABASE_KEY) : null;
+const totals = new Map(), sampleSent = new Set();
+function loadTotals(id) {
+  totals.set(id, totals.get(id) ?? null);
+  fanRatings.totals(id).then(x => { totals.set(id, x); render(); }).catch(() => {});
+}
+// Ползунки ещё не отправленных оценок переживают обновление страницы.
+let draft = { match: null, marks: {}, best: null };
+function showDraft() {
+  const form = $('app').querySelector('.fan-rate');
+  if (!form) return;
+  if (draft.match !== form.dataset.match) draft = { match: form.dataset.match, marks: {}, best: null };
+  for (const input of form.querySelectorAll('[data-mark]')) {
+    const n = draft.marks[input.dataset.mark];
+    if (n) input.value = n;
+    input.closest('li').classList.toggle('set', n > 0);
+    input.closest('li').querySelector('output').textContent = n ? n.toFixed(1) : '–';
+  }
+  for (const star of form.querySelectorAll('[data-best]')) star.setAttribute('aria-pressed', star.dataset.best === draft.best);
+  const send = form.querySelector('[data-send]');
+  if (send) send.disabled = !Object.keys(draft.marks).length;
+}
+const read = (key, empty) => { try { return JSON.parse(localStorage.getItem(key)) ?? empty; } catch { return empty; } };
+// Счёт из «Что если?»: у примера и настоящего сезона свои.
+const ifKey = () => useSample(location.search, state) ? 'kpl-if-sample' : 'kpl-if';
+let stage = null;
 function loadTally(id) {
   tallies.set(id, tallies.get(id) ?? null);
   // Нет таблицы прогнозов или связи: блок просто не показываем.
@@ -110,16 +141,18 @@ function render() {
   const now = new Date();
   const fresh = visible();
   const data = themed({ ...fresh, players: roster(fresh.players) });
-  // Страница клуба целиком берёт его цвета.
+  const mine = pickMine(localStorage.getItem('kpl-mine'), favorites, data.clubs);
+  // Страница клуба целиком берёт его цвета, остальной сайт красится в цвет своего клуба.
   const look = page === 'club' ? themeStyle(id) : page === 'player' ? themeStyle(state.players.find(p => p.id === id)?.clubId) : '';
-  document.body.style.cssText = look;
+  document.body.style.cssText = look || fanStyle(mine);
+  if (sample && page === 'matches' && !id) $('demo').insertAdjacentHTML('beforeend', `<nav>${[['before', 'stBefore'], ['live', 'stLive'], ['after', 'stAfter']].map(([k, label]) => `<button type="button" data-stage="${k}" aria-pressed="${k === (stage ?? 'live')}">${t(label, lang)}</button>`).join('')}</nav>`);
   document.body.classList.toggle('clubbed', look !== '');
   const pages = {
-    matches: () => views.matchesView(data, lang, now, id ?? 'all', favorites),
-    table: () => views.tableView(data, lang, id),
-    match: () => views.matchView(data, id, lang, now, tab),
+    matches: () => views.matchesView(data, lang, now, id ?? 'all', favorites, mine, sample ? stage : null),
+    table: () => views.tableView(data, lang, id, id === 'whatif' ? whatIfView(data, lang, read(ifKey(), {}), Number(tab?.slice(1))) : ''),
+    match: () => views.matchView(data, id, lang, now, tab, ratesOf(data, id, sample)),
     clubs: () => views.clubsView(data, lang, favorites, id),
-    club: () => views.clubView(data, id, lang, now, favorites, tab),
+    club: () => views.clubView(data, id, lang, now, favorites, tab, mine),
     player: () => playerView(data, id, lang, now),
     compare: () => compareView(data, id, tab, lang),
     search: () => searchView(lang),
@@ -142,6 +175,7 @@ function render() {
     shown = html;
   }
   showSide();
+  showDraft();
   // Звёздочки в списках отмечаем после отрисовки.
   for (const pin of $('app').querySelectorAll('.pin')) {
     const on = favorites.includes(pin.dataset.fav);
@@ -157,6 +191,42 @@ function render() {
   $('lang').textContent = lang === 'ru' ? 'ҚАЗ' : 'РУС';
 }
 
+function ratesOf(data, id, sample) {
+  const match = data.matches.find(m => m.id === id);
+  if (match?.status !== 'finished') return '';
+  if (sample) return fanRateView(data, match, sampleTotals(match), sampleSent.has(id), lang);
+  if (!fanRatings) return '';
+  if (!totals.has(id)) loadTotals(id);
+  return totals.get(id) ? fanRateView(data, match, totals.get(id), fanRatings.sent(id), lang) : '';
+}
+
+// Картинка для сторис: рисуем, показываем, дальше человек делится или сохраняет.
+async function story(button) {
+  const box = $('story'), { story: kind, id } = button.dataset, data = themed(visible()), sample = useSample(location.search, state);
+  const mine = pickMine(localStorage.getItem('kpl-mine'), favorites, data.clubs);
+  box.innerHTML = `<p class="loading" role="status"><i aria-hidden="true"></i>${t('storyWait', lang)}</p>`;
+  box.showModal();
+  try {
+    const { makeStory, playerNumbers } = await import('./story.js');
+    const match = data.matches.find(m => m.id === id), player = data.players.find(p => p.id === id);
+    const picks = kind === 'table' ? cleanPicks(data, read(ifKey(), {})) : {}, own = Object.keys(picks).length > 0;
+    const side = $('app').querySelector('.teams')?.dataset.show ?? 'home';
+    const s = player && playerStats(id, data.matches, data.events, data.lineups);
+    const last26 = player && (await import('./sofa.js')).SOFA[id];
+    const blob = await makeStory(kind, kind === 'table' ? applyPicks(data, picks) : data, { match, player, own, lang, sample: sample && !(player && !s.played), mine: mine === '-' ? null : mine,
+      clubId: match && (side === 'away' ? match.awayId : match.homeId),
+      stats: player && playerNumbers(id, s, last26 && { games: last26[6], goals: last26[8] }, lang) });
+    const file = new File([blob], `kpl-${kind}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
+    box.innerHTML = `<img src="${url}" alt="${t('story', lang)}"><div>${navigator.canShare?.({ files: [file] }) ? `<button type="button" class="go" data-send-file>${t('share', lang)}</button>` : ''}<a class="go" href="${url}" download="${file.name}">${t('save', lang)}</a><button type="button" data-close>${t('close', lang)}</button></div>`;
+    box.querySelector('[data-send-file]')?.addEventListener('click', () => navigator.share({ files: [file] }).catch(() => {}));
+    box.addEventListener('close', () => URL.revokeObjectURL(url), { once: true });
+  } catch {
+    box.innerHTML = `<p>${t('storyFail', lang)}</p><div><button type="button" data-close>${t('close', lang)}</button></div>`;
+  }
+}
+$('story').addEventListener('click', e => { if (e.target === $('story') || e.target.closest('[data-close]')) $('story').close(); });
+$('demo').addEventListener('click', e => { if (e.target.dataset.stage) { stage = e.target.dataset.stage; render(); } });
+
 $('lang').addEventListener('click', () => {
   lang = lang === 'ru' ? 'kz' : 'ru';
   localStorage.setItem('kpl-lang', lang);
@@ -166,6 +236,7 @@ $('app').addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.pin')) { e.preventDefault(); e.target.click(); }
 });
 $('app').addEventListener('input', e => {
+  if (e.target.dataset.mark) { draft.marks[e.target.dataset.mark] = Number(e.target.value); return showDraft(); }
   if (e.target.id !== 'q') return;
   query = e.target.value;
   $('found').innerHTML = searchResults(themed(visible()), query, lang);
@@ -193,6 +264,37 @@ $('app').addEventListener('click', e => {
   const cal = e.target.closest('[data-cal]')?.dataset.cal;
   if (cal) return saveDay(cal);
   if (e.target.closest('[data-share]')) return share(e.target.closest('[data-share]'));
+  const drawn = e.target.closest('[data-story]');
+  if (drawn) return story(drawn);
+  const club = e.target.closest('[data-mine]')?.dataset.mine;
+  if (club !== undefined) {
+    // Пустое значение: сменить клуб, значит спросить заново.
+    if (club) localStorage.setItem('kpl-mine', club); else { localStorage.removeItem('kpl-mine'); favorites = favorites.filter(id => !state.clubs.some(c => c.id === id)); localStorage.setItem('kpl-fav', JSON.stringify(favorites)); }
+    render();
+    if (club && club !== '-') scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  const tap = e.target.closest('[data-bump]')?.dataset.bump, fill = e.target.closest('[data-fill]')?.dataset.fill;
+  if (tap || fill) {
+    let picks = read(ifKey(), {});
+    if (tap) { const i = tap.lastIndexOf(':'), side = tap.slice(i + 1); picks = bump(picks, tap.slice(0, i), side === 'x' ? null : Number(side)); }
+    else if (fill === 'none') picks = {};
+    else for (const round of fill === 'all' ? new Set(visible().matches.map(m => m.round)) : [Number(fill)]) picks = fillRound(visible(), picks, round);
+    localStorage.setItem(ifKey(), JSON.stringify(picks));
+    render();
+    // Кнопка перерисована: возвращаем на неё фокус для клавиатуры.
+    if (tap) $('app').querySelector(`[data-bump="${tap}"]`)?.focus({ preventScroll: true });
+    return;
+  }
+  const top = e.target.closest('[data-best]')?.dataset.best;
+  if (top) { draft.best = draft.best === top ? null : top; if (draft.best) draft.marks[top] ??= 8; return showDraft(); }
+  const send = e.target.closest('[data-send]')?.dataset.send;
+  if (send) {
+    if (useSample(location.search, state)) { sampleSent.add(send); return render(); }
+    e.target.disabled = true;
+    fanRatings.send(send, draft.marks, draft.best).then(() => { loadTotals(send); render(); }).catch(() => { showDraft(); alert(t('offline', lang)); });
+    return;
+  }
   const side = e.target.closest('[data-side]')?.dataset.side;
   if (side) { picked = side; return showSide(); }
   const tv = e.target.closest('[data-tv]')?.dataset.tv;
@@ -216,7 +318,7 @@ $('app').addEventListener('click', e => {
 });
 addEventListener('hashchange', e => {
   // Переключение вкладок того же матча или клуба не прыгает наверх.
-  const same = url => /#\/(match|club)\/[^/]+|#\/compare|#\/clubs/.exec(url)?.[0];
+  const same = url => /#\/(match|club)\/[^/]+|#\/compare|#\/clubs|#\/table\/whatif/.exec(url)?.[0];
   const stay = same(e.newURL) && same(e.newURL) === same(e.oldURL);
   let done = false;
   const show = () => { done = true; if (!stay) scrollTo(0, 0); render(); };
