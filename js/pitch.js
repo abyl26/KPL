@@ -156,6 +156,14 @@ export function pitch(state, match, lang, meta = PLAYERS) {
     + `<p class="photo-credit note">${t('photoSource', lang)} ${t('coachSource', lang)}</p>`;
 }
 
+// Последняя сцена ТВ-показа: то же поле, но крупнее и без ссылок, касание листает дальше.
+export function tvField(state, clubId, lineup, lang, meta = PLAYERS) {
+  const { keeper, lines } = arrange(lineup.players.map(id => state.players.find(p => p.id === id)).filter(Boolean), lineup.formation, meta), rows = [[keeper], ...lines];
+  let n = 0;
+  const dot = (p, where) => `<span class="dot tv-dot" style="--n:${n++};${where}">${token(p)}<span>${p.number ? `<i>${p.number}</i> ` : ''}${h(surname(p))}</span></span>`;
+  return `<div class="pitch solo tv-pitch">${stand(state, [clubId], lang)}<div class="field">${TURF}<div class="half home" style="${themeStyle(clubId)}">${rows.map((l, row) => `<div class="line" style="--fit:${fit(l.map(surname), rowWidth(row, rows.length))}">${l.map((p, i) => dot(p, place(row, rows.length, i, l.length))).join('')}</div>`).join('')}</div></div></div>`;
+}
+
 // Сборная сезона или тура: у всех одна форма, о клубе говорит эмблема.
 const star = p => `<span class="token f-star"><i></i>${chest(p.id) ? `<img src="${chest(p.id)}" alt="">` : figure('', p.number || h(surname(p)[0]))}</span>`;
 export function dream(state, list, formation, lang, mark = season) {

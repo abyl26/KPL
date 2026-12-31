@@ -8,6 +8,8 @@ const SCORING = ['goal', 'penalty', 'own_goal'];
 const FRESH_MS = 5 * 60000; // часы телефона с вводом и зрителя могут немного расходиться
 const SHOW_MS = 5500;
 const LINEUP_MS = 9000; // одиннадцать фамилий читают дольше
+const CLOSE_MS = 3600; // заставка и линии крупным планом
+const timeOf = html => html.includes('on-eleven') ? LINEUP_MS : /on-(open|line)"/.test(html) ? CLOSE_MS : SHOW_MS;
 
 // Голы, появившиеся в идущих матчах с прошлой загрузки.
 export function newGoals(prev, next, now) {
@@ -80,7 +82,7 @@ export function createGoalShow(root) {
     clearTimeout(timer);
     const html = queue.shift();
     root.innerHTML = html ?? '';
-    timer = html ? setTimeout(next, html.includes('on-eleven') ? LINEUP_MS : SHOW_MS) : null;
+    timer = html ? setTimeout(next, timeOf(html)) : null;
   };
   root.addEventListener('click', next);
   return html => { queue.push(html); if (!timer) next(); };

@@ -45,6 +45,23 @@ function radar(skills, lang) {
   return `<svg class="radar" viewBox="-40 -6 300 208" role="img" aria-label="${t('skills', lang)}">${[70, 47, 24].map(ring).join('')}<polygon class="area" points="${keys.map((k, i) => at(i, Math.min(100, skills[k]) * .7)).join(' ')}"/>${names.join('')}</svg>`;
 }
 
+// Все цифры прошлого сезона по смыслу: сколько всего и сколько за 90 минут.
+const GROUPS = [['gKeeper', ['saves', 'cleanSheets']], ['gAttack', ['goals', 'assists', 'shots', 'onTarget', 'accuracy', 'conversion', 'perGoal', 'dribbles', 'dribbleAcc']], ['gPass', ['keyPasses', 'passAcc', 'longAcc']],
+  ['gDefence', ['duels', 'aerial', 'recoveries', 'clearances', 'blocks']], ['gFair', ['fouls', 'fouled', 'yellow', 'red']]];
+export function statGroups(id, lang) {
+  const d = deep(id)?.stats, s = SOFA[id];
+  if (!d || !s?.[7]) return [];
+  const all = { ...d, goals: s[8], assists: s[9] }, share = (a, b) => b ? `${Math.round(a / b * 100)}%` : null;
+  const made = { accuracy: share(d.onTarget, d.shots), conversion: share(s[8], d.shots), perGoal: s[8] ? Math.round(s[7] / s[8]) : null };
+  const row = key => key in made ? { key, total: made[key], per: '' } : PERCENT.has(key) ? { key, total: `${all[key]}%`, per: '' } : { key, total: all[key], per: (all[key] * 90 / s[7]).toFixed(2).replace('.', ',') };
+  const keeper = PLAYERS[id]?.[0] === 'GK';
+  return GROUPS.filter(([key]) => keeper ? key !== 'gAttack' : key !== 'gKeeper').map(([key, keys]) => ({ key, rows: keys.map(row).filter(r => r.total !== null && r.total !== undefined && r.total !== '0%').map(r => ({ ...r, name: t(`n_${r.key}`, lang) })) }));
+}
+const allStats = (id, lang) => {
+  const groups = statGroups(id, lang);
+  return groups.length ? `<h3>${t('allNumbers', lang)}</h3><div class="allstats">${groups.map(g => `<table><thead><tr><th>${t(g.key, lang)}</th><th>${t('total', lang)}</th><th>${t('per90', lang)}</th></tr></thead><tbody>${g.rows.map(r => `<tr><th>${r.name}</th><td>${r.total}</td><td>${r.per}</td></tr>`).join('')}</tbody></table>`).join('')}</div>` : '';
+};
+
 const SPOTS = { GK: [50, 91], DC: [50, 76], DL: [17, 72], DR: [83, 72], DM: [50, 61], MC: [50, 48], ML: [15, 46], MR: [85, 46], AM: [50, 33], LW: [18, 23], RW: [82, 23], ST: [50, 13] };
 export const spotNames = (id, lang) => (deep(id)?.positions ?? []).filter(x => SPOTS[x]).map(x => t(`spot${x}`, lang));
 const spots = (id, lang) => {
@@ -73,7 +90,7 @@ export function playerReport(state, p, lang) {
   }).join('')}</ul><p class="note">${t('scaleHint', lang)}</p>` : '';
   return `<h3>${t('ratingTitle', lang)}</h3><section class="report"><div class="verdict"><div class="big">${rate(s[5])}<small>${t('avgGames', lang).replace('{n}', s[6])}</small></div>`
     + (enough && rankIn.place ? `<p><b>${rankIn.place}</b> ${t('placeOf', lang).replace('{n}', rankIn.of)} <span>${t(`among${pos}`, lang)}</span></p>` : `<p><span>${t('fewMinutes', lang)}</span></p>`) + '</div>'
-    + run(state, d.games, lang) + '</section>' + bars
+    + run(state, d.games, lang) + '</section>' + bars + allStats(p.id, lang)
     + (d.skills || d.positions.length ? `<div class="traits">${d.skills ? `<div><h3>${t('skills', lang)}</h3>${radar(d.skills, lang)}</div>` : ''}${d.positions.length ? `<div><h3>${t('spotsTitle', lang)}</h3>${spots(p.id, lang)}</div>` : ''}</div>` : '')
     + sofaNote('sofaData', lang);
 }
