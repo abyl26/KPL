@@ -76,7 +76,7 @@
 .subs a img { width:92px; height:92px; margin-top:6px; object-fit:contain; object-position:50% 100%; }
 .subs a > i { display:grid; place-items:center; width:92px; height:92px; margin-top:6px; font:700 32px/1.0 var(--display); opacity:.7; }
 .subs a span { width:100%; padding:7px 6px 9px; background:#1b8f4c; color:#fff; } .subs a.off span { background:#a92336; }
-.subs a small { display:block; color:rgba(255,255,255,.85); font-size:13px; }
+.subs a small { display:block; color:rgba(255,255,255,.85); font-size:14px; }
 .subs a b { display:block; font:700 14px/1.05 var(--display); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .subs .off img { filter:saturate(.4) brightness(.85); }
 

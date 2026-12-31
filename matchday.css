@@ -11,7 +11,7 @@
 .roster .num { font:700 17px/1 var(--display); color:var(--accent-club,var(--dim)); text-align:center; }
 .roster .face { width:44px; height:44px; border-radius:50%; background:color-mix(in srgb,var(--main,#24506e) 45%,#eef3f6); object-fit:cover; object-position:50% 0; }
 .roster .face.none { position:relative; overflow:hidden; background:var(--main,#24506e); } .roster .face.none::before { content:''; position:absolute; inset:26% 24% 20%; background:rgba(255,255,255,.55); clip-path:polygon(30% 0,40% 8%,60% 8%,70% 0,100% 18%,88% 42%,78% 36%,78% 100%,22% 100%,22% 36%,12% 42%,0 18%); }
-.roster li a > span { font:600 16px/1.2 var(--display); letter-spacing:-.01em; overflow-wrap:anywhere; } .roster li a > span > small { display:block; font:500 13px/1.3 'Golos Text',sans-serif; color:var(--dim); }
+.roster li a > span { font:600 16px/1.2 var(--display); letter-spacing:-.01em; overflow-wrap:anywhere; } .roster li a > span > small { display:block; font:500 14px/1.3 'Golos Text',sans-serif; color:var(--dim); }
 .roster li a > small { font:500 14px/1.2 'Golos Text',sans-serif; color:var(--dim); } .roster .rate { grid-column:6; } .roster .g { grid-column:5; }
 #found li a { grid-template-columns:44px minmax(0,1fr) auto; } #found .crest { width:40px; height:40px; }
 @media (hover:hover) { .roster li a:hover { background:color-mix(in srgb,var(--main,#24506e) 26%,var(--surface)); } }
@@ -28,7 +28,7 @@
 .career li { position:relative; display:grid; grid-template-columns:40px 1fr auto; align-items:center; gap:12px; min-height:54px; }
 .career li + li::before { content:''; position:absolute; left:19px; top:-9px; width:2px; height:18px; background:var(--line,rgba(255,255,255,.16)); }
 .career .crest { width:36px; height:36px; justify-self:center; } .career .spot { width:12px; height:12px; justify-self:center; border-radius:50%; background:var(--dim); }
-.career span { font:600 16px/1.2 var(--display); } .career span a { color:inherit; text-decoration:none; } .career small { display:block; font:500 13px/1.3 'Golos Text',sans-serif; color:var(--dim); }
+.career span { font:600 16px/1.2 var(--display); } .career span a { color:inherit; text-decoration:none; } .career small { display:block; font:500 14px/1.3 'Golos Text',sans-serif; color:var(--dim); }
 .career time { font:500 14px/1.2 'Golos Text',sans-serif; color:var(--dim); text-align:right; }
 .career li:first-child span { font-size:19px; }
 

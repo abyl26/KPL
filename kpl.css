@@ -80,12 +80,12 @@
 
 /* Карьера по сезонам */
 .seasons { border-spacing:0; overflow:hidden; border-radius:10px; font-size:15px; }
-.seasons th { padding:9px 4px; background:var(--head); font:500 13px/1.2 'Golos Text',sans-serif; } .seasons th:nth-child(-n+2) { text-align:left; padding-left:12px; }
+.seasons th { padding:9px 4px; background:var(--head); font:500 14px/1.2 'Golos Text',sans-serif; } .seasons th:nth-child(-n+2) { text-align:left; padding-left:12px; }
 .seasons :is(td,tbody td:first-child,tbody td:nth-child(2)) { width:auto; padding:8px 4px; background:var(--surface); color:var(--text); font:500 15px/1.2 'Golos Text',sans-serif; text-shadow:none; border-top:1px solid var(--line); }
 .seasons tbody td:first-child { padding-left:12px; width:58px; color:#b9c6d1; text-align:left; white-space:nowrap; } .seasons tbody .same td:first-child { border-top-color:transparent; }
 .seasons tbody td:nth-child(2) { padding-left:12px; } .seasons td:nth-child(n+3) { width:40px; } .seasons td:last-child { width:62px; }
 .seasons td:nth-child(2) > * { display:flex; align-items:center; gap:10px; color:inherit; } .seasons td .crest { width:24px; height:24px; }
-.seasons tbody td b { display:inline; min-width:0; padding:0; background:none; color:inherit; clip-path:none; font:600 15px/1.2 var(--display); letter-spacing:-.01em; } .seasons td b small { font:500 13px/1.2 'Golos Text',sans-serif; }
+.seasons tbody td b { display:inline; min-width:0; padding:0; background:none; color:inherit; clip-path:none; font:600 15px/1.2 var(--display); letter-spacing:-.01em; } .seasons td b small { font:500 14px/1.2 'Golos Text',sans-serif; }
 .seasons tr[style] td:first-child { box-shadow:inset 4px 0 var(--main); }
 .seasons tfoot td { background:var(--head); font-weight:600; } .seasons tfoot td:nth-child(2) { text-align:left; padding-left:12px; } .seasons tfoot td b { font:700 15px/1 var(--display); }
 .seasons td .rate { min-width:38px; }
@@ -93,7 +93,7 @@
 .last-games a { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:7px; height:142px; }
 .last-games i { width:100%; max-width:34px; height:var(--h); border-radius:5px 5px 0 0; background:linear-gradient(0deg, transparent, color-mix(in srgb,var(--accent-club,var(--gold)) 70%,transparent)); }
 .last-games .crest { width:26px; height:26px; } .last-games .rate { margin-top:-7px; }
-.career li { min-height:48px; } .career span { font-size:15px; } .career li:first-child span { font-size:16px; } .career .crest { width:28px; height:28px; } .career time { font-size:13px; }
+.career li { min-height:48px; } .career span { font-size:15px; } .career li:first-child span { font-size:16px; } .career .crest { width:28px; height:28px; } .career time { font-size:14px; }
 
 /* Плотнее и спокойнее: заставка тонкая, таблица сразу под ней */
 .banner { min-height:120px; padding-top:34px; padding-bottom:14px; margin-bottom:14px; } .banner h1 { font-size:clamp(30px,7vw,46px); } .banner .tv-mark { display:none; }

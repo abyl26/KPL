@@ -111,6 +111,16 @@ function showCards() {
   }
 }
 
+// Раскрытая строка таблицы переживает обновление счёта.
+let openRow = null;
+function showRow() {
+  for (const button of $('app').querySelectorAll('[data-row]')) {
+    const open = button.dataset.row === openRow;
+    button.setAttribute('aria-expanded', open);
+    document.getElementById(`row-${button.dataset.row}`).hidden = !open;
+  }
+}
+
 // При сбое связи остаются последние загруженные данные и видна пометка.
 async function reload(only) {
   // Старые данные из памяти не сравниваем: прошедший гол не должен «случиться» снова.
@@ -178,6 +188,7 @@ function render() {
     shown = html;
   }
   showSide();
+  showRow();
   showDraft();
   // Звёздочки в списках отмечаем после отрисовки.
   for (const pin of $('app').querySelectorAll('.pin')) {
@@ -210,13 +221,14 @@ async function story(button) {
   box.innerHTML = `<p class="loading" role="status"><i aria-hidden="true"></i>${t('storyWait', lang)}</p>`;
   box.showModal();
   try {
-    const { makeStory, playerNumbers } = await import('./story.js');
+    const { makeStory, playerNumbers, cardFacts } = await import('./story.js');
     const match = data.matches.find(m => m.id === id), player = data.players.find(p => p.id === id);
     const picks = kind === 'table' ? cleanPicks(data, read(ifKey(), {})) : {}, own = Object.keys(picks).length > 0;
     const side = $('app').querySelector('.teams')?.dataset.show ?? 'home';
     const s = player && playerStats(id, data.matches, data.events, data.lineups);
     const last26 = player && (await import('./sofa.js')).SOFA[id];
-    const blob = await makeStory(kind, kind === 'table' ? applyPicks(data, picks) : data, { match, player, own, lang, sample: sample && !(player && !s.played), mine: mine === '-' ? null : mine,
+    const blob = await makeStory(kind, kind === 'table' ? applyPicks(data, picks) : data, { match, player, own, lang, round: Number(id), sample: sample && !(player && (!s.played || cardFacts(id, lang).numbers.length))
+      && !(kind === 'round' && data.matches.every(m => m.round !== Number(id) || m.status === 'scheduled')), mine: mine === '-' ? null : mine,
       clubId: match && (side === 'away' ? match.awayId : match.homeId),
       stats: player && playerNumbers(id, s, last26 && { games: last26[6], goals: last26[8] }, lang) });
     const file = new File([blob], `kpl-${kind}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
@@ -274,6 +286,9 @@ $('app').addEventListener('click', e => {
     if (html) { e.preventDefault(); $('card').innerHTML = html; $('card').showModal(); }
     return;
   }
+  // Строка таблицы открывается нажатием в любом месте.
+  const line = e.target.closest('.standings tr:has([data-row])')?.querySelector('[data-row]').dataset.row;
+  if (line) { openRow = openRow === line ? null : line; return showRow(); }
   const cal = e.target.closest('[data-cal]')?.dataset.cal;
   if (cal) return saveDay(cal);
   if (e.target.closest('[data-share]')) return share(e.target.closest('[data-share]'));

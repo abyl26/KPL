@@ -8,6 +8,8 @@ import { arrange } from './pitch.js';
 import { PLAYERS, COACHES } from './squads.js';
 import { formatKickoff, liveMinute } from './time.js';
 import { season } from './rating.js';
+import { SOFA } from './sofa.js';
+import { deep } from './deep.js';
 import { t } from './i18n.js';
 
 const W = 1080, H = 1920, WHITE = '#f4f7f9', NAVY = '#0a1420';
@@ -118,17 +120,79 @@ async function drawLineup(ctx, state, match, clubId, lang, sample) {
   finish(ctx, lang, sample, t('photoSource', lang));
 }
 
+// Шесть цифр сезона 2026 для карточки игрока; у вратаря свои.
+export function cardFacts(id, lang) {
+  const s = SOFA[id], more = deep(id)?.stats, spot = PLAYERS[id]?.[0];
+  if (!s?.[6]) return { numbers: [], mark: '', spot: spot ? t(`pos${spot}`, lang) : '' };
+  const common = [[s[6], t('matches', lang)], [s[7], t('minutes', lang)]];
+  const own = spot === 'GK' ? [[more?.cleanSheets ?? 0, t('clean', lang)], [more?.saves ?? 0, t('savesFull', lang)]] : [[s[8], t('goals', lang)], [s[9], t('assists', lang)]];
+  return { numbers: [...common, ...own, [more?.duels ? `${more.duels}%` : '–', t('duelsWon', lang)], [more?.passAcc ? `${more.passAcc}%` : '–', t('passAccurate', lang)]],
+    mark: s[5] ? s[5].toFixed(1) : '', spot: spot ? t(`pos${spot}`, lang) : '' };
+}
+
+// Коллекционная карточка: портрет в цветах клуба, оценка, фамилия на белой плашке и цифры.
 async function drawPlayer(ctx, state, p, stats, lang, sample) {
-  const look = theme(p.clubId), club = state.clubs.find(c => c.id === p.clubId), [img, logo] = await Promise.all([picture(bust(p.id)), emblem(p.clubId)]);
-  base(ctx, look.deep); shade(ctx, 0, 1200, look.main, `${look.main}00`);
-  if (p.number) write(ctx, String(p.number), W / 2, 540, 760, { color: 'rgba(255,255,255,.16)', width: W });
-  if (img) ctx.drawImage(img, 90, 250, 900, 900 * img.height / img.width); else contain(ctx, logo, W / 2, 640, 520);
-  shade(ctx, 940, 260, `${look.deep}00`, look.deep); ctx.fillStyle = look.deep; ctx.fillRect(0, 1198, W, 722);
-  const words = p.name.split(' ');
-  write(ctx, words.slice(0, -1).join(' '), W / 2, 1160, 48, { font: TEXT, weight: 500 }); write(ctx, words.at(-1), W / 2, 1250, 120);
-  contain(ctx, logo, W / 2, 1370, 100); write(ctx, club?.name[lang] ?? '', W / 2, 1450, 38, { font: TEXT, weight: 600 });
-  stats.forEach(([n, label], i) => { const x = W * (i + .5) / stats.length; write(ctx, String(n), x, 1560, 84, { color: look.accent, width: W / stats.length - 30 }); write(ctx, label, x, 1630, 28, { font: TEXT, weight: 500, width: W / stats.length - 24 }); });
-  finish(ctx, lang, sample, t('photoSource', lang));
+  const look = theme(p.clubId), club = state.clubs.find(c => c.id === p.clubId), facts = cardFacts(p.id, lang);
+  const numbers = facts.numbers.length ? facts.numbers : stats, [img, logo, back] = await Promise.all([picture(bust(p.id)), emblem(p.clubId), place(p.clubId)]);
+  base(ctx, look.deep); if (back) cover(ctx, back, 0, 0, W, H);
+  ctx.fillStyle = `${look.deep}d9`; ctx.fillRect(0, 0, W, H);
+  const x = 110, y = 190, w = W - 220, tall = 1440, paper = ctx.createLinearGradient(0, y, 0, y + tall);
+  paper.addColorStop(0, look.main); paper.addColorStop(.62, look.deep); paper.addColorStop(1, look.deep);
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 70; ctx.shadowOffsetY = 30; box(ctx, x, y, w, tall, 44, look.deep); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, tall, 44); ctx.clip(); ctx.fillStyle = paper; ctx.fillRect(x, y, w, tall);
+  if (p.number) { ctx.globalAlpha = .16; write(ctx, String(p.number), x + w * .56, y + 430, 720, { width: w }); ctx.globalAlpha = 1; }
+  if (img) { const size = 830; ctx.drawImage(img, x + (w - size) / 2 + 30, y + 950 - size * img.height / img.width, size, size * img.height / img.width); } else contain(ctx, logo, W / 2, y + 520, 480);
+  ctx.fillStyle = WHITE; ctx.fillRect(x, y + 930, w, 150);
+  write(ctx, p.name, W / 2, y + 1008, 78, { color: NAVY, width: w - 90 });
+  ctx.fillStyle = look.deep; ctx.fillRect(x, y + 1080, w, tall - 1080);
+  ctx.restore();
+  if (facts.mark) { box(ctx, x + 40, y + 40, 178, 128, 20, WHITE); write(ctx, facts.mark, x + 129, y + 107, 92, { color: NAVY, width: 160 }); }
+  if (facts.spot) write(ctx, facts.spot, x + 40, y + 206, 32, { align: 'left', font: TEXT, weight: 600, width: 300 });
+  contain(ctx, logo, x + w - 118, y + 118, 150);
+  numbers.forEach(([n, label], i) => { const cx = x + w * (i % 3 + .5) / 3, cy = y + 1152 + Math.floor(i / 3) * 142;
+    write(ctx, String(n), cx, cy, 66, { width: w / 3 - 30 }); write(ctx, label, cx, cy + 52, 26, { font: TEXT, weight: 500, width: w / 3 - 26, color: 'rgba(255,255,255,.78)' }); });
+  Object.assign(ctx, { strokeStyle: look.accent, lineWidth: 8 }); ctx.beginPath(); ctx.roundRect(x, y, w, tall, 44); ctx.stroke();
+  write(ctx, `${club?.name[lang] ?? ''}, ${facts.numbers.length ? t('season26', lang).toLowerCase() : ''}`.replace(/, $/, ''), W / 2, 140, 40, { font: TEXT, weight: 600 });
+  finish(ctx, lang, sample, `${t('photoSource', lang)}${facts.numbers.length ? ` ${t('sofaData', lang)} Sofascore` : ''}`);
+}
+
+// Все матчи тура: до игры афиша со временем, после неё итоги со счётом.
+export function roundFacts(state, round, lang) {
+  const list = state.matches.filter(m => m.round === Number(round)).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
+  const dates = [...new Set(list.map(m => formatKickoff(m.kickoff, lang).date))], played = m => m.status === 'live' || m.status === 'finished';
+  return { done: list.length > 0 && list.every(m => m.status === 'finished'), dates: dates.length > 1 ? `${dates[0]} – ${dates.at(-1)}` : dates[0] ?? '',
+    games: list.map(m => { const s = played(m) ? score(m, state.events) : null, k = formatKickoff(m.kickoff, lang);
+      return { home: m.homeId, away: m.awayId, live: m.status === 'live', text: s ? `${s.home}:${s.away}` : k.time === '00:00' ? '–' : k.time }; }) };
+}
+
+async function drawRound(ctx, state, round, lang, sample) {
+  const facts = roundFacts(state, round, lang), games = facts.games.slice(0, 8);
+  if (!games.length) throw new Error('no games');
+  const names = id => state.clubs.find(c => c.id === id)?.name[lang] ?? '?', logos = await Promise.all(games.map(g => Promise.all([emblem(g.home), emblem(g.away)])));
+  const back = await place(games[0].home);
+  base(ctx, NAVY); if (back) { cover(ctx, back, 0, 0, W, 760); shade(ctx, 0, 760, `${NAVY}80`, NAVY); }
+  write(ctx, `${t('round', lang)} ${round}`, 60, 236, 150, { align: 'left' });
+  write(ctx, `${facts.done ? `${t('roundResults', lang)}, ` : ''}${facts.dates}`, 64, 348, 44, { align: 'left', font: TEXT, weight: 500, width: 760 });
+  const top = 420, step = Math.min(156, 1250 / games.length), tall = step - 12, mid = 176;
+  games.forEach((g, i) => {
+    const y = top + i * step, half = (W - 120) / 2;
+    ctx.save(); ctx.beginPath(); ctx.roundRect(60, y, W - 120, tall, 16); ctx.clip();
+    [[g.home, 60, 1], [g.away, 60 + half, -1]].forEach(([id, x, dir]) => {
+      const { main, deep } = theme(id), fill = ctx.createLinearGradient(dir > 0 ? x : x + half, 0, dir > 0 ? x + half : x, 0);
+      fill.addColorStop(0, main); fill.addColorStop(1, deep); ctx.fillStyle = fill; ctx.fillRect(x, y, half, tall);
+    });
+    ctx.restore();
+    const cy = y + tall / 2, room = half - mid / 2 - 142;
+    [[g.home, 122], [g.away, W - 122]].forEach(([id, x], n) => {
+      // Светлая эмблема «Астаны» на бирюзе не видна: кладём её на белый круг.
+      if (id === 'astana') { ctx.fillStyle = WHITE; ctx.beginPath(); ctx.arc(x, cy, 50, 0, Math.PI * 2); ctx.fill(); }
+      contain(ctx, logos[i][n], x, cy, id === 'astana' ? 78 : 92);
+    });
+    ctx.save(); Object.assign(ctx, { shadowColor: 'rgba(0,0,0,.55)', shadowBlur: 10 });
+    write(ctx, names(g.home), 184, cy + 2, 44, { align: 'left', width: room }); write(ctx, names(g.away), W - 184, cy + 2, 44, { align: 'right', width: room }); ctx.restore();
+    box(ctx, W / 2 - mid / 2, y + 18, mid, tall - 36, 12, g.live ? '#ff4655' : WHITE); write(ctx, g.text.replace(':', facts.games.some(x => x.text.length > 3) ? ':' : ' : '), W / 2, cy + 3, 58, { color: g.live ? WHITE : NAVY, width: mid - 20 });
+  });
+  finish(ctx, lang, sample, SHOTS[`${games[0].home}-hero`] && back ? `${t('photoBy', lang)}: ${SHOTS[`${games[0].home}-hero`][0]}` : '');
 }
 
 async function drawTable(ctx, state, own, mine, lang, sample) {
@@ -147,13 +211,14 @@ async function drawTable(ctx, state, own, mine, lang, sample) {
   finish(ctx, lang, sample);
 }
 
-// kind: match, lineup, player, table. Возвращает PNG.
-export async function makeStory(kind, state, { match, clubId, player, stats, own, mine, lang, sample }) {
+// kind: match, lineup, player, round, table. Возвращает PNG.
+export async function makeStory(kind, state, { match, clubId, player, round, stats, own, mine, lang, sample }) {
   const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H }), ctx = canvas.getContext('2d');
   await Promise.all([`700 40px ${DISPLAY}`, `500 40px ${TEXT}`].map(f => document.fonts.load(f, 'АқҚ1'))).catch(() => {});
   if (kind === 'match') await drawMatch(ctx, state, match, lang, sample);
   else if (kind === 'lineup') await drawLineup(ctx, state, match, clubId, lang, sample);
   else if (kind === 'player') await drawPlayer(ctx, state, player, stats, lang, sample);
+  else if (kind === 'round') await drawRound(ctx, state, round, lang, sample);
   else await drawTable(ctx, state, own, mine, lang, sample);
   return new Promise((done, fail) => canvas.toBlob(b => b ? done(b) : fail(new Error('canvas')), 'image/png'));
 }

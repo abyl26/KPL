@@ -134,5 +134,5 @@
   .person .bio h2 { min-height:118px; margin:10px 0 0 178px; } .person .bio dl { position:relative; margin:0 -16px; padding:12px 16px; display:grid; grid-template-columns:repeat(4,auto); gap:10px 14px; background:rgba(3,9,15,.82); }
   .person .bio .compare-link { margin-top:12px; padding:11px 14px; font-size:14px; line-height:1.2; white-space:nowrap; }
 }
-@media (max-width:599px) { .person .bio .compare-link { margin-right:6px; padding:10px 11px; font-size:13px; } }
+@media (max-width:599px) { .person .bio .compare-link { margin-right:6px; padding:10px 11px; font-size:14px; } }
 .tv-men figcaption > b { min-width:0; } #goal .tv-men figcaption > b small { max-width:100%; overflow:hidden; text-overflow:ellipsis; }

@@ -23,6 +23,15 @@ export function newsSubject(story, state) {
   return { player, club };
 }
 
+// Есть ли у новости картинка: снимок, портрет или стадион. Крупный снимок годится наверх страницы.
+const LARGE = new Set(['astana', 'krasniqi', 'marochkin', 'twente']);
+export const largeShot = story => LARGE.has(NEWS_PHOTOS[story.id]?.[0]);
+export function pictured(story, state) {
+  if (NEWS_PHOTOS[story.id]) return true;
+  const { player, club } = newsSubject(story, state);
+  return Boolean(player && bust(player.id) || club && HISTORY[club.id]?.ground);
+}
+
 export function cover(story, state) {
   const shot = NEWS_PHOTOS[story.id];
   if (shot) return `<span class="cover shot" aria-hidden="true"><img class="view" src="img/news/${shot[0]}.webp" alt="" loading="lazy" style="object-position:${shot[3]}"></span>`;

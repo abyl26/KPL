@@ -18,7 +18,7 @@
 .choose h2 { margin:0; padding:0; background:none; color:var(--text); font:700 24px/1.1 var(--display); clip-path:none; }
 .choose p { margin:8px 0 18px; color:#b9c6d1; max-width:46ch; }
 .choose ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px 4px; }
-.choose li button { width:100%; display:grid; justify-items:center; gap:8px; padding:8px 2px; border:0; border-radius:var(--r); background:none; color:var(--text); font:600 13px/1.15 'Golos Text',sans-serif; cursor:pointer; }
+.choose li button { width:100%; display:grid; justify-items:center; gap:8px; padding:8px 2px; border:0; border-radius:var(--r); background:none; color:var(--text); font:600 14px/1.15 'Golos Text',sans-serif; cursor:pointer; }
 .choose li button:hover { background:rgba(255,255,255,.07); }
 .choose .crest { width:46px; height:46px; }
 .later { display:block; margin:14px auto 0; padding:12px 18px; border:0; background:none; color:#b9c6d1; font:500 15px 'Golos Text',sans-serif; text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
@@ -60,14 +60,14 @@ button.compare-link { border:0; cursor:pointer; margin-left:8px; }
 .lead { margin:0 0 6px; color:#b9c6d1; }
 .if-games ul { list-style:none; margin:10px 0 0; padding:0; border-radius:var(--r); overflow:hidden; background:var(--surface); }
 .if-games li { position:relative; display:grid; grid-template-columns:minmax(0,1fr) 44px 44px minmax(0,1fr); align-items:center; gap:5px; padding:8px 22px; } .if-games li + li { border-top:1px solid var(--line); }
-.if-games li > span { display:flex; align-items:center; gap:6px; min-width:0; font:600 13px/1.15 var(--display); } .if-games li > span:first-child { justify-content:flex-end; text-align:right; } .if-games .crest { width:24px; height:24px; flex:none; }
+.if-games li > span { display:flex; align-items:center; gap:6px; min-width:0; font:600 14px/1.15 var(--display); } .if-games li > span:first-child { justify-content:flex-end; text-align:right; } .if-games .crest { width:24px; height:24px; flex:none; }
 .if-games li > button[data-bump]:not(.wipe) { height:48px; border:0; border-radius:var(--r); background:rgba(255,255,255,.09); color:#fff; font:700 22px/1 var(--display); cursor:pointer; touch-action:manipulation; } .if-games li.set > button:not(.wipe) { background:var(--gold) !important; color:var(--navy) !important; }
 .wipe { position:absolute; right:0; top:0; width:24px; height:100%; border:0; background:none; color:#b9c6d1; font-size:18px; cursor:pointer; }
 .if-games .tools { margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; }
 .if-table ol { list-style:none; margin:0 0 14px; padding:0; border-radius:var(--r); overflow:hidden; background:var(--surface); }
 .if-table li { display:grid; grid-template-columns:26px 26px minmax(0,1fr) 40px 26px 36px; align-items:center; gap:8px; padding:7px 12px 7px 9px; border-left:4px solid transparent; } .if-table li + li { border-top:1px solid var(--line); }
 .if-table .crest { width:24px; height:24px; } .if-table b { font:700 15px/1 var(--display); text-align:right; } .if-table a { font:600 16px/1.15 var(--display); } .if-table strong { font:700 18px/1 var(--display); text-align:right; } .if-table small { color:#b9c6d1; text-align:right; }
-.if-table i { font:600 13px/1 'Golos Text',sans-serif; text-align:right; } .if-table .up { color:#4fdc8b; } .if-table .fall { color:#ff7d87; }
+.if-table i { font:600 14px/1 'Golos Text',sans-serif; text-align:right; } .if-table .up { color:#4fdc8b; } .if-table .fall { color:#ff7d87; }
 .if-table .z-cl { border-left-color:#3aa0ff; } .if-table .z-co { border-left-color:#2fae6b; } .if-table .z-down { border-left-color:#ff4655; }
 
 /* Оценки болельщиков */

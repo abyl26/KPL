@@ -36,7 +36,7 @@ body.clubbed .squad h2 { color:var(--navy); }
 
 /* Матчи: по краям строки цвета двух команд */
 .feed > .block { padding:0; border:0; border-radius:0; background:none; }
-.feed > .block .day { margin:16px 0 6px; padding:0; background:none; font:600 13px/1.2 var(--display); color:#b9c6d1; font-style:normal; }
+.feed > .block .day { margin:16px 0 6px; padding:0; background:none; font:600 14px/1.2 var(--display); color:#b9c6d1; font-style:normal; }
 .match { margin-bottom:4px; padding:10px 8px 10px 14px; border:0; background:linear-gradient(90deg, color-mix(in srgb,var(--home) 26%,var(--surface)), var(--surface) 46%); }
 .match::before { content:''; position:absolute; left:0; top:0; bottom:0; width:6px; background:linear-gradient(180deg, var(--home) 0 48%, transparent 48% 52%, var(--away) 52%); }
 .match::after { left:64px; }
@@ -56,7 +56,7 @@ body.clubbed .squad h2 { color:var(--navy); }
 .faces b { font-size:29px; }
 .newcomers > div { gap:6px; } .newcomers > div a { flex:0 0 148px; border-radius:0; background:linear-gradient(180deg, var(--main), color-mix(in srgb,var(--main) 58%,var(--shade,#04101a))); }
 .newcomers img:not(.crest) { aspect-ratio:640/653; margin-top:12px; border-radius:0; background:none; }
-.newcomers > div b { width:100%; flex:1; padding:8px 6px; background:var(--white); color:var(--navy); font:700 13px/1.0 var(--display);  }
+.newcomers > div b { width:100%; flex:1; padding:8px 6px; background:var(--white); color:var(--navy); font:700 14px/1.0 var(--display);  }
 .newcomers > div small { width:100%; justify-content:center; padding:6px; background:var(--navy); color:#b9c6d1; }
 
 /* Игрок */
@@ -109,7 +109,7 @@ tr.down td:first-child { border-left:4px solid var(--live); }
 .cover .cut { height:100%; aspect-ratio:auto; }
 .story { position:relative; z-index:1; margin-top:-22px; padding:0 14px 16px 0; }
 .clubpage > .story { margin-top:18px; }
-.story > small { display:inline-block; padding:6px 20px 7px 14px; background:var(--gold); color:var(--navy); font:700 13px/1.0 var(--display); clip-path:var(--cut) 100%,0 100%); }
+.story > small { display:inline-block; padding:6px 20px 7px 14px; background:var(--gold); color:var(--navy); font:700 14px/1.0 var(--display); clip-path:var(--cut) 100%,0 100%); }
 .story > :not(small) { margin-left:14px; } .story h3 {  }
 .facts { gap:4px; } .facts div { padding:12px 14px; border:0; background:var(--surface); }
 

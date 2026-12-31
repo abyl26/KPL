@@ -52,6 +52,15 @@ export function form(clubId, matches, events) {
   });
 }
 
+// На сколько мест клуб поднялся или опустился за последний сыгранный тур.
+export function climb(clubs, matches, events) {
+  const done = matches.filter(m => m.status === 'finished'), last = Math.max(...done.map(m => m.round));
+  const before = done.filter(m => m.round < last);
+  if (!before.length) return new Map();
+  const old = standings(clubs, before, events).map(r => r.clubId);
+  return new Map(standings(clubs, matches, events).map((r, i) => [r.clubId, old.indexOf(r.clubId) - i]));
+}
+
 export function scorers(events, players) {
   const rows = new Map();
   for (const e of events) {
