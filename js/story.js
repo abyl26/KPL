@@ -14,7 +14,7 @@ import { t } from './i18n.js';
 
 const W = 1080, H = 1920, WHITE = '#f4f7f9', NAVY = '#0a1420';
 const DISPLAY = "Geologica, 'Golos Text', sans-serif", TEXT = "'Golos Text', sans-serif";
-const theme = id => THEMES[id] ?? { main: '#24506e', deep: '#0b1b2a', accent: '#fec50c' };
+export const theme = id => THEMES[id] ?? { main: '#24506e', deep: '#0b1b2a', accent: '#fec50c' };
 const last = name => name.split(' ').at(-1);
 
 // Подбирает размер букв, чтобы строка влезла в ширину.
@@ -36,26 +36,26 @@ export function matchFacts(state, match, lang, now = new Date()) {
     round: `${t('round', lang)} ${match.round}` };
 }
 
-const picture = src => src ? new Promise(done => { const img = new Image(); img.onload = () => done(img); img.onerror = () => done(null); img.src = src; }) : Promise.resolve(null);
-const emblem = id => picture(CRESTS.has(id) ? `img/crests/${id}.png` : null);
-const place = id => picture(SHOTS[`${id}-hero`] ? `img/shots/${id}-hero.webp` : null);
+export const picture = src => src ? new Promise(done => { const img = new Image(); img.onload = () => done(img); img.onerror = () => done(null); img.src = src; }) : Promise.resolve(null);
+export const emblem = id => picture(CRESTS.has(id) ? `img/crests/${id}.png` : null);
+export const place = id => picture(SHOTS[`${id}-hero`] ? `img/shots/${id}-hero.webp` : null);
 
-function write(ctx, text, x, y, size, { width = W - 120, color = WHITE, align = 'center', font = DISPLAY, weight = 700 } = {}) {
+export function write(ctx, text, x, y, size, { width = W - 120, color = WHITE, align = 'center', font = DISPLAY, weight = 700 } = {}) {
   fitSize(ctx, text, size, width, font, weight);
   Object.assign(ctx, { fillStyle: color, textAlign: align, textBaseline: 'middle' });
   ctx.fillText(text, x, y);
 }
-function contain(ctx, img, x, y, size) {
+export function contain(ctx, img, x, y, size) {
   if (!img) return;
   const k = size / Math.max(img.width, img.height);
   ctx.drawImage(img, x - img.width * k / 2, y - img.height * k / 2, img.width * k, img.height * k);
 }
-function cover(ctx, img, x, y, w, h) {
+export function cover(ctx, img, x, y, w, h) {
   const k = Math.max(w / img.width, h / img.height);
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
   ctx.drawImage(img, x + (w - img.width * k) / 2, y + (h - img.height * k) / 2, img.width * k, img.height * k); ctx.restore();
 }
-function box(ctx, x, y, w, h, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
+export function box(ctx, x, y, w, h, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
 function shade(ctx, y, h, from, to) { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, from); g.addColorStop(1, to); ctx.fillStyle = g; ctx.fillRect(0, y, W, h); }
 
 function base(ctx, color) { ctx.fillStyle = color; ctx.fillRect(0, 0, W, H); }

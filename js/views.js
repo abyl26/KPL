@@ -459,7 +459,7 @@ function timeline(state, match, lang) {
     // Счёт после гола: считаем по событиям до этого включительно.
     const after = goal ? score(match, events.slice(0, events.indexOf(e) + 1)) : null;
     const icon = after ? `<b class="after">${after.home}:${after.away}</b>` : `<i class="ic">${ICONS[e.type] ?? ''}</i>`;
-    return `<li class="${e.clubId === match.homeId ? 'home' : 'away'}"><b class="min">${h(`${e.minute}'`)}</b>${icon}<span class="what">${who}</span></li>`;
+    return `<li class="${e.clubId === match.homeId ? 'home' : 'away'}${goal ? ' scored' : ''}"><b class="min">${h(`${e.minute}'`)}</b>${icon}<span class="what">${who}</span></li>`;
   };
   return [['half1', e => e.minute <= 45], ['half2', e => e.minute > 45]].map(([key, inHalf]) => {
     const list = events.filter(inHalf);
@@ -479,6 +479,12 @@ function statsView(state, match, lang) {
   const [a, b] = duelColors(byId(state.clubs, match.homeId)?.color, byId(state.clubs, match.awayId)?.color);
   return `${plate(t('stats', lang))}<ul class="stats" style="--home:${a};--away:${b}">` + rows.map(([key, [x, y], unit]) =>
     `<li><b>${x}${unit}</b><span>${t(key, lang)}</span><b>${y}${unit}</b>${bar(x, y, x + y)}${bar(y, x, x + y)}</li>`).join('') + '</ul>';
+}
+
+// Маленький счёт над вкладками: виден, когда большое табло ушло вверх.
+function mini(state, match) {
+  const goals = started(match) ? score(match, state.events) : null, [a, b] = [match.homeId, match.awayId].map(id => crest(byId(state.clubs, id)));
+  return `<span class="bar-score" aria-hidden="true">${a}<b>${goals ? `${goals.home}:${goals.away}` : '–'}</b>${b}</span>`;
 }
 
 export function matchView(state, id, lang, now, tab, rates = '') {
@@ -505,7 +511,7 @@ export function matchView(state, id, lang, now, tab, rates = '') {
   const info = CLUB_INFO[match.homeId];
   const venue = info?.stadium ? `<p class="venue">${h(info.stadium)}, ${h(info.city[lang])}</p>` : '';
   const show = `<button type="button" class="tv-play" data-tv="${h(id)}" aria-label="${t('tvPlay', lang)}"><i aria-hidden="true"></i><span class="full">${t('tvPlay', lang)}</span><span class="brief">${t('tvShort', lang)}</span></button>`;
-  return hero(state, match, lang, now, open !== 'overview') + `<div class="under">${menu}</div><div class="place">${venue}<div class="acts">${show}<details class="extra"><summary aria-label="${t('more', lang)}"><i aria-hidden="true"></i></summary>${matchTools(match, lang)}</details></div></div>` + body;
+  return hero(state, match, lang, now, open !== 'overview') + `<div class="under">${mini(state, match)}${menu}</div><div class="place">${venue}<div class="acts">${show}<details class="extra"><summary aria-label="${t('more', lang)}"><i aria-hidden="true"></i></summary>${matchTools(match, lang)}</details></div></div>` + body;
 }
 
 export function clubsView(state, lang, favorites = [], picked = null) {

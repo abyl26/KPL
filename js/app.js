@@ -180,6 +180,7 @@ function render() {
     compare: () => compareView(data, id, tab, lang),
     search: () => searchView(lang),
     fan: () => fanView(data, lang, now, { mine, install: installWay() }),
+    posts: () => posts ? posts.postsView(themed(state), lang, now) : (import('./posts.js').then(m => { posts = m; render(); }), `<p class="loading" role="status"><i aria-hidden="true"></i>${t('storyWait', lang)}</p>`),
     news: () => views.newsView(data, lang),
     transfers: () => views.transfersView(data, id, lang),
   };
@@ -225,6 +226,27 @@ function ratesOf(data, id, sample) {
   return totals.get(id) ? fanRateView(data, match, totals.get(id), fanRatings.sent(id), lang) : '';
 }
 
+// Пост для Instagram: та же рамка просмотра, что у сторис. Берём настоящие данные, а не тестовый сезон.
+let posts = null;
+async function post(button) {
+  const box = $('story'), { post: kind, id, size } = button.dataset;
+  box.innerHTML = `<p class="loading" role="status"><i aria-hidden="true"></i>${t('storyWait', lang)}</p>`; box.showModal();
+  try { showPicture(box, await posts.makePost(kind, themed(state), { id, size, lang }), `kpl-${kind}${kind === 'club' ? `-${id}` : ''}.png`); } catch { pictureFailed(box); }
+}
+async function copyText(button) {
+  const old = button.textContent;
+  try { await navigator.clipboard.writeText(button.dataset.copy); button.textContent = lang === 'kz' ? 'Көшірілді' : 'Скопировано'; } catch { button.textContent = lang === 'kz' ? 'Көшірілмеді' : 'Не получилось'; }
+  setTimeout(() => { button.textContent = old; }, 1800);
+}
+
+function showPicture(box, blob, name) {
+  const file = new File([blob], name, { type: 'image/png' }), url = URL.createObjectURL(blob);
+  box.innerHTML = `<img src="${url}" alt="${t('story', lang)}"><div>${navigator.canShare?.({ files: [file] }) ? `<button type="button" class="go" data-send-file>${t('share', lang)}</button>` : ''}<a class="go" href="${url}" download="${file.name}">${t('save', lang)}</a><button type="button" data-close>${t('close', lang)}</button></div>`;
+  box.querySelector('[data-send-file]')?.addEventListener('click', () => navigator.share({ files: [file] }).catch(() => {}));
+  box.addEventListener('close', () => URL.revokeObjectURL(url), { once: true });
+}
+const pictureFailed = box => { box.innerHTML = `<p>${t('storyFail', lang)}</p><div><button type="button" data-close>${t('close', lang)}</button></div>`; };
+
 // Картинка для сторис: рисуем, показываем, дальше человек делится или сохраняет.
 async function story(button) {
   const box = $('story'), { story: kind, id } = button.dataset, data = themed(visible()), sample = useSample(location.search, state);
@@ -242,12 +264,9 @@ async function story(button) {
       && !(kind === 'round' && data.matches.every(m => m.round !== Number(id) || m.status === 'scheduled')), mine: mine === '-' ? null : mine,
       clubId: match && (side === 'away' ? match.awayId : match.homeId),
       stats: player && playerNumbers(id, s, last26 && { games: last26[6], goals: last26[8] }, lang) });
-    const file = new File([blob], `kpl-${kind}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
-    box.innerHTML = `<img src="${url}" alt="${t('story', lang)}"><div>${navigator.canShare?.({ files: [file] }) ? `<button type="button" class="go" data-send-file>${t('share', lang)}</button>` : ''}<a class="go" href="${url}" download="${file.name}">${t('save', lang)}</a><button type="button" data-close>${t('close', lang)}</button></div>`;
-    box.querySelector('[data-send-file]')?.addEventListener('click', () => navigator.share({ files: [file] }).catch(() => {}));
-    box.addEventListener('close', () => URL.revokeObjectURL(url), { once: true });
+    showPicture(box, blob, `kpl-${kind}.png`);
   } catch {
-    box.innerHTML = `<p>${t('storyFail', lang)}</p><div><button type="button" data-close>${t('close', lang)}</button></div>`;
+    pictureFailed(box);
   }
 }
 $('story').addEventListener('click', e => { if (e.target === $('story') || e.target.closest('[data-close]')) $('story').close(); });
@@ -308,6 +327,8 @@ $('app').addEventListener('click', e => {
   if (e.target.closest('[data-share]')) return share(e.target.closest('[data-share]'));
   const drawn = e.target.closest('[data-story]');
   if (drawn) return story(drawn);
+  if (e.target.closest('[data-post]')) return post(e.target.closest('[data-post]'));
+  if (e.target.closest('[data-copy]')) return copyText(e.target.closest('[data-copy]'));
   const club = e.target.closest('[data-mine]')?.dataset.mine;
   if (club !== undefined) {
     // Пустое значение: сменить клуб, значит спросить заново.
@@ -394,3 +415,9 @@ addEventListener('online', wake);
 render();
 refresh();
 live = store.subscribe(tables => refresh(Array.isArray(tables) ? tables : undefined));
+
+// Высота шапки нужна липким вкладкам; маленький счёт появляется, когда табло ушло вверх.
+const bar = document.querySelector('.top');
+new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${bar.offsetHeight}px`)).observe(bar);
+const past = () => document.body.classList.toggle('scrolled', ($('app').querySelector('.under')?.previousElementSibling?.getBoundingClientRect().bottom ?? 1e4) < bar.offsetHeight);
+addEventListener('scroll', past, { passive: true });
