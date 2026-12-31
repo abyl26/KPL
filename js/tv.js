@@ -9,6 +9,7 @@ import { PLAYERS, COACHES } from './squads.js';
 import { STATS } from './stats.js';
 import { formatKickoff } from './time.js';
 import { plate, light, duelColors } from './plate.js';
+import { coachFace, COACH_PHOTOS } from './coach.js';
 import { t } from './i18n.js';
 
 // Общая рамка всех плашек. colour это цвет клуба, о котором речь.
@@ -46,9 +47,9 @@ export function tvShow(state, match, lang) {
     // Сбоку команда и список, остальное место занимает поле с одиннадцатью игроками.
     const names = [keeper, ...lines.flat()].map((p, i) => `<li style="--n:${i}"><b>${p.number || ''}</b><span>${h(p.name.split(' ').at(-1))}</span></li>`).join('');
     slides.push(frame('eleven', club.color, `${crest(club)}${h(club.name[lang])}`, sizes.join('-'),
-      `<div class="tv-line" data-look="${ART[club.id]?.look ?? 'left'}" style="${themeStyle(club.id)};--on:${light(club.color) ? '#0a1420' : '#ffffff'}">`
-      + `<div class="tv-side">${crest(club, 'xl')}<h2>${h(club.name[lang])}</h2>${ART[club.id] ? `<em>${h(ART[club.id].motto[lang])}</em>` : ''}<strong>${sizes.join('-')}</strong>${COACHES[club.id] ? `<p><small>${t('coach', lang)}</small>${h(COACHES[club.id])}</p>` : ''}<ol>${names}</ol></div>`
-      + `<div class="tv-eleven"><i class="tv-turf"></i>${[...lines].reverse().concat([[keeper]]).map(l => `<div class="tv-row" style="--fit:${fit(l.map(p => p.name.split(' ').at(-1)))}">${l.map(man).join('')}</div>`).join('')}</div></div>`, '', scene(club.id)));
+      `<i class="tv-lights" aria-hidden="true"></i><div class="tv-line" data-look="${ART[club.id]?.look ?? 'left'}" style="${themeStyle(club.id)};--on:${light(club.color) ? '#0a1420' : '#ffffff'}">`
+      + `<div class="tv-side">${crest(club, 'xl')}<h2>${h(club.name[lang])}</h2>${ART[club.id] ? `<em>${h(ART[club.id].motto[lang])}</em>` : ''}<strong>${sizes.join('-')}</strong>${COACHES[club.id] ? `<p class="tv-boss">${COACH_PHOTOS[club.id] ? coachFace(club.id) : ''}<span><small>${t('coach', lang)}</small>${h(COACHES[club.id])}</span></p>` : ''}<ol>${names}</ol></div>`
+      + `<div class="tv-eleven"><i class="tv-mark-big" aria-hidden="true"></i><i class="tv-turf"></i><p class="tv-board" aria-hidden="true"><span>${`<b>${h(club.name[lang])}</b><b>${t('league27', lang)}</b>`.repeat(4)}</span></p>${[...lines].reverse().concat([[keeper]]).map(l => `<div class="tv-row" style="--fit:${fit(l.map(p => p.name.split(' ').at(-1)))}">${l.map(man).join('')}</div>`).join('')}</div></div>`, '', scene(club.id)));
   }
   const goals = score(match, state.events);
   const rows = ['possession', ...STATS].filter(k => match.stats?.[k]).slice(0, 6);

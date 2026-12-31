@@ -5,6 +5,8 @@ import { rate, average, season, sofaNote } from './rating.js';
 import { crest, escapeHtml as h } from './views.js';
 import { plate } from './plate.js';
 import { THEMES, themeStyle } from './themes.js';
+import { coachFace } from './coach.js';
+import { spotNames, face } from './report.js';
 import { t } from './i18n.js';
 
 const hex = c => /^#[0-9a-f]{6}$/i.test(c ?? '') ? c : '#888888';
@@ -85,6 +87,39 @@ function substitutes(state, match, lang) {
   return `${plate(t('subs', lang))}<ul class="subs">${list.map(row).join('')}</ul>`;
 }
 
+// Вся заявка, как во Flashscore: старт, вышедшие, запасные и тренер.
+const BENCH = 9;
+function sheet(state, match, clubId, lang, meta, away) {
+  const lineup = state.lineups?.find(l => l.clubId === clubId && l.matchId === match.id);
+  if (!lineup) return '';
+  const find = id => state.players.find(p => p.id === id);
+  const { keeper, lines } = arrange(lineup.players.map(find).filter(Boolean), lineup.formation, meta);
+  const start = [keeper, ...lines.flat()], events = state.events.filter(e => e.matchId === match.id && e.clubId === clubId);
+  const subs = events.filter(e => e.type === 'sub' && e.playerInId).sort((a, b) => a.minute - b.minute);
+  const on = [...new Set(subs.map(e => e.playerInId))].map(find).filter(Boolean);
+  // Настоящую скамейку знаем только в примерных составах; иначе это просто остальные игроки клуба.
+  const sample = Boolean(match.ratings) || match.status === 'scheduled', order = { GK: 0, DF: 1, MF: 2, FW: 3 };
+  const spare = state.players.filter(p => p.clubId === clubId && !start.includes(p) && !on.includes(p));
+  const keepers = spare.filter(p => meta[p.id]?.[0] === 'GK').slice(0, 1);
+  const bench = (sample ? [...keepers, ...spare.filter(p => meta[p.id]?.[0] !== 'GK').sort((a, b) => season(b.id) - season(a.id))].slice(0, Math.max(3, BENCH - on.length)) : spare)
+    .sort((a, b) => (order[meta[a.id]?.[0]] ?? 4) - (order[meta[b.id]?.[0]] ?? 4) || (a.number || 999) - (b.number || 999));
+  const signs = p => {
+    const goals = events.filter(e => e.playerId === p.id && (e.type === 'goal' || e.type === 'penalty')).length, passes = events.filter(e => e.playerInId === p.id && (e.type === 'goal' || e.type === 'penalty')).length;
+    const card = events.some(e => e.playerId === p.id && e.type === 'red') ? 'rc' : events.some(e => e.playerId === p.id && e.type === 'yellow') ? 'yc' : '';
+    const off = subs.find(e => e.playerId === p.id), came = subs.find(e => e.playerInId === p.id);
+    return (goals ? `<em class="g">⚽${goals > 1 ? goals : ''}</em>` : '') + (passes ? `<em class="a" title="${t('assists', lang)}">${t('aShort', lang)}${passes > 1 ? passes : ''}</em>` : '') + (card ? `<em class="${card}"></em>` : '')
+      + (came ? `<em class="up">↑ ${h(`${came.minute}'`)}</em>` : '') + (off ? `<em class="down">↓ ${h(`${off.minute}'`)}</em>` : '');
+  };
+  const row = p => {
+    const where = spotNames(p.id, lang).slice(0, 2).join(', ') || (meta[p.id]?.[0] ? t(`pos${meta[p.id][0]}`, lang) : '');
+    return `<li><a href="#/player/${h(p.id)}"><b>${p.number || ''}</b>${face(p.id)}<span><strong>${h(short(p))}</strong><small>${where}</small></span><span class="signs">${signs(p)}</span>${rate(mark(match, p.id))}</a></li>`;
+  };
+  const block = (key, list) => list.length ? `<h4>${t(key, lang)}</h4><ul>${list.map(row).join('')}</ul>` : '';
+  const club = state.clubs.find(c => c.id === clubId);
+  return `<section class="sheet ${away ? 'away' : 'home'}" style="${themeStyle(clubId)}"><header>${crest(club)}<b>${h(club?.name[lang])}</b></header>${block('starting', start)}${block('cameOnList', on)}${block(sample ? 'benchList' : 'restSquad', bench)}`
+    + (COACHES[clubId] ? `<h4>${t('coach', lang)}</h4><p class="boss">${coachFace(clubId)}<strong>${h(COACHES[clubId])}</strong></p>` : '') + '</section>';
+}
+
 // На телефоне показываем одну команду крупно и переключаем кнопками.
 const switcher = (state, match, lang) => `<div class="switch">${[['home', match.homeId], ['away', match.awayId]].map(([side, id]) => {
   const club = state.clubs.find(c => c.id === id);
@@ -99,19 +134,19 @@ export function pitch(state, match, lang, meta = PLAYERS) {
   const missing = name ? `<p class="missing">${t('noLineup', lang).replace('{club}', h(name))}</p>` : '';
   return (match.status === 'scheduled' ? `<p class="draft">${t('draft', lang)}</p>` : '')
     + `<div class="teams" data-show="${home.html ? 'home' : 'away'}">${home.html && away.html ? switcher(state, match, lang) : ''}`
-    + `<div class="pitch-heads">${home.head}${away.head}</div><div class="pitch${home.html && away.html ? '' : ' solo'}">${home.html}${away.html}</div></div>`
-    + missing
+    + `<div class="pitch-heads">${home.head}${away.head}</div><div class="pitch${home.html && away.html ? '' : ' solo'}">${home.html}${away.html}</div>${missing}${substitutes(state, match, lang)}`
+    + `<div class="squads">${sheet(state, match, match.homeId, lang, meta)}${sheet(state, match, match.awayId, lang, meta, true)}</div></div>`
     + (match.ratings ? `<p class="note">${t('ratingSample', lang)}</p>` : match.status === 'scheduled' ? sofaNote('ratingAvg', lang) : '')
-    + `<p class="photo-credit note">${t('photoSource', lang)}</p>`
-    + substitutes(state, match, lang);
+    + `<p class="photo-credit note">${t('photoSource', lang)} ${t('coachSource', lang)}</p>`;
 }
 
-// Лучшая одиннадцать сезона: у каждого цвет и эмблема своего клуба.
-export function dream(state, list, formation, lang) {
+// Сборная сезона или тура: у всех одна форма, о клубе говорит эмблема.
+const star = p => `<span class="token f-star"><i></i>${chest(p.id) ? `<img src="${chest(p.id)}" alt="">` : `<b>${p.number || h(surname(p)[0])}</b>`}</span>`;
+export function dream(state, list, formation, lang, mark = season) {
   const { keeper, lines } = arrange(list, formation, PLAYERS);
   const dot = p => {
     const club = state.clubs.find(c => c.id === p.clubId);
-    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:0;${themeStyle(p.clubId)}">${token(p)}<i class="from">${crest(club)}</i>${rate(season(p.id))}<span>${h(surname(p))}</span></a>`;
+    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:0">${star(p)}<i class="from">${crest(club)}</i>${rate(mark(p.id))}<span>${h(surname(p))}</span></a>`;
   };
   return `<div class="pitch solo dream"><div class="half home" data-cut="stripes">${[[keeper], ...lines].map(l => `<div class="line" style="--fit:${fit(l.map(surname))}">${l.map(dot).join('')}</div>`).join('')}</div></div>`;
 }

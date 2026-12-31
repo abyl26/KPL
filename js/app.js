@@ -5,6 +5,8 @@ import { createRestStore } from './store-rest.js';
 import { readCache, writeCache } from './cache.js';
 import { t } from './i18n.js';
 import * as views from './views.js';
+import { compareView } from './report.js';
+import { matchDay } from './fans.js';
 import { playerView, searchView, searchResults } from './profile.js';
 import { goalView, newMoments, momentView, createGoalShow } from './goals.js';
 import { tvShow } from './tv.js';
@@ -119,6 +121,7 @@ function render() {
     clubs: () => views.clubsView(data, lang, favorites),
     club: () => views.clubView(data, id, lang, now, favorites, tab),
     player: () => playerView(data, id, lang, now),
+    compare: () => compareView(data, id, tab, lang),
     search: () => searchView(lang),
     news: () => views.newsView(data, lang),
     transfers: () => views.transfersView(data, id, lang),
@@ -167,7 +170,29 @@ $('app').addEventListener('input', e => {
   query = e.target.value;
   $('found').innerHTML = searchResults(themed(visible()), query, lang);
 });
+$('app').addEventListener('change', e => {
+  if (!e.target.dataset.compare) return;
+  const [a, b] = ['a', 'b'].map(k => $('app').querySelector(`[data-compare=${k}]`).value);
+  location.hash = `#/compare/${a}/${b}`;
+});
+function saveDay(id) {
+  const data = themed(visible());
+  const link = Object.assign(document.createElement('a'), { download: `${id}.ics`, href: URL.createObjectURL(new Blob([matchDay(data, data.matches.find(m => m.id === id), lang)], { type: 'text/calendar' })) });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+}
+async function share(button) {
+  try {
+    if (navigator.share) return await navigator.share({ title: document.title, url: location.href });
+    await navigator.clipboard.writeText(location.href);
+    button.textContent = t('copied', lang);
+    setTimeout(() => { button.textContent = t('share', lang); }, 2000);
+  } catch { /* человек закрыл окно «Поделиться» */ }
+}
 $('app').addEventListener('click', e => {
+  const cal = e.target.closest('[data-cal]')?.dataset.cal;
+  if (cal) return saveDay(cal);
+  if (e.target.closest('[data-share]')) return share(e.target.closest('[data-share]'));
   const side = e.target.closest('[data-side]')?.dataset.side;
   if (side) { picked = side; return showSide(); }
   const tv = e.target.closest('[data-tv]')?.dataset.tv;
@@ -191,7 +216,7 @@ $('app').addEventListener('click', e => {
 });
 addEventListener('hashchange', e => {
   // Переключение вкладок того же матча или клуба не прыгает наверх.
-  const same = url => /#\/(match|club)\/[^/]+/.exec(url)?.[0];
+  const same = url => /#\/(match|club)\/[^/]+|#\/compare/.exec(url)?.[0];
   if (!same(e.newURL) || same(e.newURL) !== same(e.oldURL)) scrollTo(0, 0);
   render();
 });
