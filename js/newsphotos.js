@@ -2,7 +2,6 @@
 export const NEWS_PHOTOS = {
   "n-solovey-1230": ["solovey", "ФК «Актобе»", "https://fc-aktobe.kz/ru/news", "50% 22%"],
   "n-kister-1227": ["kister", "ФК «Актобе»", "https://fc-aktobe.kz/ru/news/igor-kister-naznachen-sportivnym-direktorom-fk-aktobe-2734", "50% 14%"],
-  "n-antalya-1227": ["antalya", "ФК «Актобе»", "https://fc-aktobe.kz/ru/news/aktobe-zavershil-pervyy-zarubezhnyy-sbor-2733", "50% 45%"],
   "n27-aktobe": ["aktobe", "ФК «Актобе»", "https://fc-aktobe.kz/ru/news", "50% 30%"],
   "n-sadybekov-1224": ["sadybekov", "ФК «Актобе»", "https://fc-aktobe.kz/ru/news/adilet-sadibekov-stal-novym-igrokom-aktobe-2727", "50% 12%"],
   "n-krasniqi-1225": ["krasniqi", "ФК «Тобол»", "https://fctobol.kz/kk/?post_type=post&p=3258", "40% 30%"],
@@ -15,7 +14,7 @@ export const NEWS_PHOTOS = {
   "n27-torebek": ["torebek", "ФК «Елимай», Instagram", "https://www.instagram.com/fc_elimai/p/Dhh2IxqhW8m/", "50% 28%"],
   "n-abudhabi-1228": ["abudhabi", "ФК «Ордабасы», Instagram", "https://www.instagram.com/fc__ordabasy/p/DhfkQsgxMv2/", "50% 60%"],
   "n-twente-1218": ["twente", "ФК «Кайрат»", "https://fckairat.com/news/view/zhora-arutyunyan-my-popytalis-protivostoyat-tvente-nastolko-naskolko-eto", "50% 35%"],
-  "n-raaf-1218": ["astana", "ФК «Астана»", "https://fcastana.kz/ru/news/novaya-glava-v-istorii-fk-astana", "50% 50%"],
+  "n-raaf-1218": ["astana", "pin-upsport.kz", "https://pin-upsport.kz/wp-content/uploads/2025/05/fk-astana-v-dinamo-zagreb-uefa-champions-league-second-qua-scaled.webp", "50% 60%"],
 };
 
 // Игроки, которых уже нет в составах лиги. Портреты: kpl.kz.
