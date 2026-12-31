@@ -91,11 +91,15 @@ export function duelPreview(state, match, lang) {
 
 // Время начала лига объявляет ближе к туру, поэтому в календарь идёт весь день.
 const localDay = (iso, add = 0) => new Date(Date.parse(iso) + 5 * 3600000 + add * 86400000).toISOString().slice(0, 10).replaceAll('-', '');
-export function matchDay(state, match, lang) {
+const calendar = events => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//KPL Live//RU', ...events, 'END:VCALENDAR', ''].join('\r\n');
+function calendarDay(state, match, lang) {
   const name = `${club(state, match.homeId)?.name[lang]} – ${club(state, match.awayId)?.name[lang]}`, info = CLUB_INFO[match.homeId];
   const safe = s => String(s).replace(/([,;\\])/g, '\\$1').replace(/\n/g, ' ');
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//KPL Live//RU', 'BEGIN:VEVENT', `UID:${match.id}@kpl-live`, `DTSTAMP:${localDay(match.kickoff)}T000000Z`,
+  return ['BEGIN:VEVENT', `UID:${match.id}@kpl-live`, `DTSTAMP:${localDay(match.kickoff)}T000000Z`,
     `DTSTART;VALUE=DATE:${localDay(match.kickoff)}`, `DTEND;VALUE=DATE:${localDay(match.kickoff, 1)}`, `SUMMARY:${safe(name)}`, `DESCRIPTION:${safe(`${t('round', lang)} ${match.round}. ${t('calNote', lang)}`)}`,
-    ...(info ? [`LOCATION:${safe(`${info.stadium}, ${info.city[lang]}`)}`] : []), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+    ...(info ? [`LOCATION:${safe(`${info.stadium}, ${info.city[lang]}`)}`] : []), 'END:VEVENT'];
 }
+export const matchDay = (state, match, lang) => calendar(calendarDay(state, match, lang));
+// Все оставшиеся матчи клуба одним файлом.
+export const seasonCalendar = (state, id, lang) => calendar(state.matches.filter(m => m.status === 'scheduled' && (m.homeId === id || m.awayId === id)).flatMap(m => calendarDay(state, m, lang)));
 export const matchTools = (match, lang) => `<div class="tools">${match.status === 'scheduled' ? `<button type="button" data-cal="${h(match.id)}">${t('toCalendar', lang)}</button>` : ''}<button type="button" data-story="match" data-id="${h(match.id)}">${t('story', lang)}</button><button type="button" data-share>${t('share', lang)}</button></div>`;

@@ -31,7 +31,7 @@ export function placeAmong(id) {
   return { place: list.indexOf(id) + 1, of: list.length };
 }
 
-const SHOW = { GK: ['cleanSheets', 'saves', 'passAcc', 'longAcc', 'recoveries'], DF: ['duels', 'aerial', 'recoveries', 'clearances', 'passAcc', 'keyPasses'],
+export const SHOW = { GK: ['cleanSheets', 'saves', 'passAcc', 'longAcc', 'recoveries'], DF: ['duels', 'aerial', 'recoveries', 'clearances', 'passAcc', 'keyPasses'],
   MF: ['keyPasses', 'assists', 'passAcc', 'recoveries', 'duels', 'dribbles'], FW: ['goals', 'shots', 'onTarget', 'keyPasses', 'dribbles', 'aerial'] };
 const number = (id, key, lang) => PERCENT.has(key) ? `${per90(id, key)}%` : per90(id, key).toFixed(2).replace('.', ',');
 
@@ -80,18 +80,20 @@ function run(state, games, lang) {
     + `<div class="run-facts">${card(top, 'bestGame')}${card(low, 'worstGame')}<div><b>${games.filter(g => g.rating >= 7).length}</b><span><small>${t('goodGames', lang)}</small>${t('outOf', lang).replace('{n}', games.length)}</span></div></div>`;
 }
 
-export function playerReport(state, p, lang) {
+// part: main для обзора, stats для вкладки цифр, без него всё сразу.
+export function playerReport(state, p, lang, part = 'all') {
   const d = deep(p.id), s = SOFA[p.id];
-  if (!d || !s?.[5]) return d?.positions.length ? `<h3>${t('spotsTitle', lang)}</h3>${spots(p.id, lang)}${sofaNote('sofaData', lang)}` : '';
+  if (!d || !s?.[5]) return part !== 'stats' && d?.positions.length ? `<h3>${t('spotsTitle', lang)}</h3>${spots(p.id, lang)}${sofaNote('sofaData', lang)}` : '';
   const pos = PLAYERS[p.id]?.[0], enough = minutes(p.id) >= ENOUGH && d.stats, rankIn = placeAmong(p.id);
   const bars = enough ? `<h3>${t('versusSame', lang)}</h3><ul class="scale">${(SHOW[pos] ?? SHOW.MF).map(k => {
     const n = betterThan(p.id, k);
     return `<li><span>${t(`n_${k}`, lang)}</span><b>${number(p.id, k, lang)}</b><i style="--p:${n}%" class="${n >= 67 ? 'hi' : n >= 34 ? 'mid' : 'lo'}"></i><small>${n}%</small></li>`;
   }).join('')}</ul><p class="note">${t('scaleHint', lang)}</p>` : '';
-  return `<h3>${t('ratingTitle', lang)}</h3><section class="report"><div class="verdict"><div class="big">${rate(s[5])}<small>${t('avgGames', lang).replace('{n}', s[6])}</small></div>`
+  const main = part !== 'stats', all = part !== 'main';
+  return (main ? `<h3>${t('ratingTitle', lang)}</h3><section class="report"><div class="verdict"><div class="big">${rate(s[5])}<small>${t('avgGames', lang).replace('{n}', s[6])}</small></div>`
     + (enough && rankIn.place ? `<p><b>${rankIn.place}</b> ${t('placeOf', lang).replace('{n}', rankIn.of)} <span>${t(`among${pos}`, lang)}</span></p>` : `<p><span>${t('fewMinutes', lang)}</span></p>`) + '</div>'
-    + run(state, d.games, lang) + '</section>' + bars + allStats(p.id, lang)
-    + (d.skills || d.positions.length ? `<div class="traits">${d.skills ? `<div><h3>${t('skills', lang)}</h3>${radar(d.skills, lang)}</div>` : ''}${d.positions.length ? `<div><h3>${t('spotsTitle', lang)}</h3>${spots(p.id, lang)}</div>` : ''}</div>` : '')
+    + run(state, d.games, lang) + '</section>' : '') + (all ? bars + allStats(p.id, lang) : '')
+    + (main && (d.skills || d.positions.length) ? `<div class="traits">${d.skills ? `<div><h3>${t('skills', lang)}</h3>${radar(d.skills, lang)}</div>` : ''}${d.positions.length ? `<div><h3>${t('spotsTitle', lang)}</h3>${spots(p.id, lang)}</div>` : ''}</div>` : '')
     + sofaNote('sofaData', lang);
 }
 

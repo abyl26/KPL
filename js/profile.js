@@ -10,7 +10,8 @@ import { seasons, teamByName } from './seasons.js';
 import { rate, sofaNote } from './rating.js';
 import { PLAYERS } from './squads.js';
 import { THEMES, themeStyle } from './themes.js';
-import { crest, escapeHtml as h, matchCard } from './views.js';
+import { strongView, inClubView, similarView } from './playerplus.js';
+import { crest, escapeHtml as h, matchCard, nextPoster, chips } from './views.js';
 
 const face = (p, size) => head(p.id) ? `<img class="face" src="${head(p.id)}" alt="" loading="lazy" width="${size}" height="${size}">` : `<i class="face-slot" style="${themeStyle(p.clubId)}">${figure('face none')}</i>`;
 
@@ -94,7 +95,7 @@ function season26(id, lang) {
     [s[8], t('goals', lang)], [s[9], t('assists', lang)]]) + sofaNote('sofaData', lang);
 }
 
-export function playerView(state, id, lang, now) {
+export function playerView(state, id, lang, now, tab = 'all') {
   const p = state.players.find(x => x.id === id);
   if (!p) return `<p class="empty">${t('notFound', lang)}</p>`;
   const club = state.clubs.find(c => c.id === p.clubId);
@@ -109,14 +110,22 @@ export function playerView(state, id, lang, now) {
       || state.events.some(e => e.matchId === m.id && (e.playerId === id || e.playerInId === id))))
     .sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff));
   const words = p.name.split(' ');
+  const tabs = { stats: playerReport(state, p, lang, 'stats'), career: careerReport(state, p, lang) + seasonsView(state, id, lang), games: lastGames(state, p, games, lang) };
+  const moves = careerView(state, p, lang), known = { overview: true, stats: tabs.stats, career: tabs.career || moves, matches: games.length };
+  const open = tab === 'all' || known[tab] ? tab : 'overview', on = name => open === 'all' || open === name;
+  const names = Object.keys(known).filter(k => known[k]);
+  const next = [...state.matches].filter(m => (m.status === 'live' || m.status === 'scheduled') && (m.homeId === p.clubId || m.awayId === p.clubId)).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff))[0];
+  const cols = (main, side) => main && side ? `<div class="cols"><div>${main}</div><aside>${side}</aside></div>` : main + side;
   return `<div class="person p-${THEMES[p.clubId]?.pattern ?? 'plain'}" style="${themeStyle(p.clubId)}">`
     + (p.number ? `<span class="shirt" aria-hidden="true">${h(p.number)}</span>` : '') + (bust(p.id) ? `<img class="face" src="${bust(p.id)}" alt="" width="640" height="653">` : figure('face'))
     + `<div class="bio">${club ? `<a href="#/club/${h(club.id)}">${crest(club)} ${h(club.name[lang])}</a>` : ''}`
-    + `<h2>${words.length > 1 ? `<small>${h(words.slice(0, -1).join(' '))}</small> ` : ''}${h(words.at(-1))}</h2><dl>${facts}</dl>${SOFA[id]?.[6] && deep(id)?.stats ? `<a class="compare-link" href="#/compare/${h(id)}">${t('compareWith', lang)}</a>` : ''}<button type="button" class="compare-link" data-story="player" data-id="${h(id)}">${t('cardPic', lang)}</button></div></div>`
-    + (s.played ? `<h3>${t('season27', lang)}</h3>` + numbers([[s.played, t('matches', lang)], [s.minutes, t('minutes', lang)], [s.goals, t('goals', lang)],
+    + `<h2>${words.length > 1 ? `<small>${h(words.slice(0, -1).join(' '))}</small> ` : ''}${h(words.at(-1))}</h2><dl>${facts}</dl><p class="acts">${SOFA[id]?.[6] && deep(id)?.stats ? `<a class="compare-link" href="#/compare/${h(id)}">${t('compareWith', lang)}</a>` : ''}<button type="button" class="compare-link" data-story="player" data-id="${h(id)}">${t('cardPic', lang)}</button></p></div></div>`
+    + (names.length > 1 ? chips(names.map(k => [`#/player/${h(id)}/${k}`, t(k, lang), k === (open === 'all' ? 'overview' : open)])) : '')
+    + (on('overview') ? (s.played ? `<h3>${t('season27', lang)}</h3>` + numbers([[s.played, t('matches', lang)], [s.minutes, t('minutes', lang)], [s.goals, t('goals', lang)],
       [s.assists, t('assists', lang)], [s.yellow, t('yellows', lang)], [s.red, t('reds', lang)]]) : '') + season26(id, lang)
-    + `<div class="cols"><div>${lastGames(state, p, games, lang)}${playerReport(state, p, lang)}${careerReport(state, p, lang)}${seasonsView(state, id, lang)}</div><aside>` + careerView(state, p, lang) + '</aside></div>'
-    + (games.length ? `<h3>${t('matches', lang)}</h3>${games.map(m => matchCard(state, m, lang, now)).join('')}` : '');
+      + cols(strongView(id, lang) + playerReport(state, p, lang, 'main'), (next ? `<h3>${t('nextMatch', lang)}</h3>${nextPoster(state, next, lang)}` : '') + inClubView(state, p, lang) + similarView(state, id, lang)) : '')
+    + (on('stats') ? tabs.stats : '') + (on('career') ? cols(tabs.career, moves) : '')
+    + (on('matches') ? tabs.games + (games.length ? `<h3>${t('matches', lang)}</h3>${games.map(m => matchCard(state, m, lang, now)).join('')}` : '') : '');
 }
 
 export const searchView = lang => `<input id="q" type="search" class="search" autocomplete="off" placeholder="${t('searchHint', lang)}" aria-label="${t('search', lang)}"><ul id="found" class="roster"></ul>`;

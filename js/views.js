@@ -26,6 +26,7 @@ import { NEWS_PHOTOS, GONE, ARRIVED } from './newsphotos.js';
 import { plate, duelColors } from './plate.js';
 import { leagueMap, roadFacts, tripLine } from './map.js';
 import { chooseClub, myClub } from './home.js';
+import { leadersView, movesView, clubNewsView } from './clubplus.js';
 
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ENTITIES[c]);
@@ -115,11 +116,11 @@ const ICON_PATHS = {
   table: '<path d="M4 6h16M4 12h16M4 18h10"/>',
   clubs: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
   news: '<path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h4"/>',
-  transfers: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>',
+  fan: '<path d="M12 4l2.5 5 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8z"/>',
 };
 
 export const tabsView = (page, lang) => Object.entries(ICON_PATHS).map(([p, path]) =>
-  `<a href="#/${p}" class="${p === page ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>${t(p, lang)}</a>`).join('');
+  `<a href="#/${p}" class="${p === (page === 'transfers' ? 'news' : page) ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>${t(p, lang)}</a>`).join('');
 
 // Номер календарного дня в Казахстане (UTC+5).
 const day = value => Math.floor((new Date(value).getTime() + 5 * 3600000) / 86400000);
@@ -249,7 +250,7 @@ function hero(state, match, lang, now, slim) {
     + team(away) + scorersLine(state, match) + '</div>';
 }
 
-const chips = items => '<nav class="chips">'
+export const chips = items => '<nav class="chips">'
   + items.map(([href, label, on]) => `<a href="${href}" class="${on ? 'on' : ''}">${label}</a>`).join('') + '</nav>';
 
 const formDots = (state, clubId, lang) => '<span class="form">' + form(clubId, state.matches, state.events)
@@ -525,7 +526,7 @@ export function clubsView(state, lang, favorites = [], picked = null) {
 }
 
 // Ближайший матч афишей: два клуба, дата и дорога гостей.
-function nextPoster(state, match, lang) {
+export function nextPoster(state, match, lang) {
   const [a, b] = [match.homeId, match.awayId].map(x => byId(state.clubs, x)), { date } = formatKickoff(match.kickoff, lang);
   const side = c => `<span>${crest(c, 'xl')}<b>${h(c?.name[lang] ?? '?')}</b></span>`;
   return `<a class="next-poster" href="#/match/${h(match.id)}" style="--home:${color(a?.color)};--away:${color(b?.color)}">${split(match)}${side(a)}<em>${match.status === 'live' ? 'LIVE' : h(date)}<small>${t('round', lang)} ${h(match.round)}</small></em>${side(b)}${tripLine(match, lang)}</a>`;
@@ -543,7 +544,7 @@ function steps(state, id, played, lang) {
   return `<h3>${t('seasonSteps', lang)}</h3><ol class="legs">${cells.join('')}</ol><p class="note">${t('stepNote', lang)}</p>`;
 }
 
-export function clubView(state, id, lang, now = new Date(), favorites = [], tab = 'overview', fan = undefined) {
+export function clubView(state, id, lang, now = new Date(), favorites = [], tab = 'all', fan = undefined) {
   const club = byId(state.clubs, id);
   if (!club) return notFound(lang);
   const on = favorites.includes(id);
@@ -572,8 +573,8 @@ export function clubView(state, id, lang, now = new Date(), favorites = [], tab 
     + `${fact(t('season26', lang), before < 0 ? t('firstLeague', lang) : `${t('place', lang)} <b>${before + 1}</b>, ${t('points', lang)} <b>${TABLE_2026[before][7]}</b>`)}</div>`;
   const mine = sortForList(state.matches.filter(m => m.homeId === id || m.awayId === id));
   const games = list => list.map(m => matchCard(state, m, lang, now)).join('');
-  const open = ['overview', 'matches', 'squad', 'stats'].includes(tab) ? tab : 'overview';
-  const menu = chips(['overview', 'stats', 'squad', 'matches'].map(k => [`#/club/${h(id)}/${k}`, t(k, lang), k === open]));
+  const open = ['all', 'overview', 'matches', 'squad', 'stats', 'history'].includes(tab) ? tab : 'overview', has = name => open === 'all' || open === name;
+  const menu = chips(['overview', 'stats', 'squad', 'matches', 'history'].map(k => [`#/club/${h(id)}/${k}`, t(k, lang), k === (open === 'all' ? 'overview' : open)]));
   const played = mine.filter(m => m.status === 'finished').sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
   const conceded = played.map(m => score(m, state.events)[m.homeId === id ? 'away' : 'home']);
   const record = numbers([[row.played, t('matches', lang)], [row.won, t('wins', lang)], [row.drawn, t('draws', lang)], [row.gf, t('scored', lang)],
@@ -586,14 +587,15 @@ export function clubView(state, id, lang, now = new Date(), favorites = [], tab 
   const head = (key, name) => `<h3 class="sign">${art ? `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${art.mark}"/></svg>` : ''}${art?.heads[key]?.[lang] ?? t(name, lang)}</h3>`;
   const parts = { trophies: trophies(history, lang, head('trophies', 'trophies')), faces: faces(own, club, lang, head('faces', 'faces')),
     moments: moments(history, lang, head('moments', 'moments')), arena: info?.stadium ? groundCard(history.ground, info, lang, head('arena', 'home')) : '' };
+  const road = roadFacts(state, id, lang) ? `<h3>${t('roadTitle', lang)}</h3><section class="atlas">${leagueMap(state, lang, id, x => `#/club/${x}`)}${roadFacts(state, id, lang)}</section>` : '';
   const body = open === 'squad'
     ? (squad ? `${COACHES[id] ? `<p class="boss lead">${coachFace(id)}<span><small>${t('coach', lang)}</small><strong>${h(COACHES[id])}</strong></span></p>` : ''}${squad}<p class="note">${t('rosterHint', lang)}</p><p class="note">${t('squadNote', lang)} ${t('photoSource', lang)} ${t('coachSource', lang)}</p>${sofaNote('ratingAvg', lang)}` : empty(lang))
     : open === 'stats' ? clubStats(state, id, lang)
-    : open === 'matches' ? games(mine) || empty(lang)
-    : summary + (next.length ? `<h3>${t('nextMatch', lang)}</h3>${nextPoster(state, next[0], lang)}` : '') + steps(state, id, played, lang) + rivals(state, id, lang)
-      + (roadFacts(state, id, lang) ? `<h3>${t('roadTitle', lang)}</h3><section class="atlas">${leagueMap(state, lang, id, x => `#/club/${x}`)}${roadFacts(state, id, lang)}</section>` : '')
-      + (art?.order ?? Object.keys(parts)).map(k => parts[k]).join('') + gallery(id, lang)
-      + (last.length ? `<h3>${t('results', lang)}</h3>${games(last)}` : '') + (row.played ? record : '') + (art ? '' : facts);
+    : (has('overview') ? summary + (next.length ? `<h3>${t('nextMatch', lang)}</h3>${nextPoster(state, next[0], lang)}` : '') + leadersView(state, id, lang, head('leaders', 'whoIsWho'))
+        + steps(state, id, played, lang) + parts.faces + clubNewsView(state, id, lang) + movesView(state, id, lang)
+        + (last.length && open === 'overview' ? `<h3>${t('results', lang)}</h3>${games(last)}` : '') + (row.played ? record : '') + (art ? '' : facts) : '')
+      + (has('matches') ? rivals(state, id, lang) + road + (open === 'matches' ? games(mine) || empty(lang) : '') : '')
+      + (has('history') ? (art?.order ?? Object.keys(parts)).filter(k => k !== 'faces').map(k => parts[k]).join('') + gallery(id, lang) : '');
   const line = [info?.city[lang], info?.stadium].filter(Boolean).join(', ');
   const key = (label, value) => value ? `<div><b>${value}</b><small>${t(label, lang)}</small></div>` : '';
   const keys = key('founded', theme.founded) + key('champs', history.titles.length) + key('cupsShort', history.cups.length) + key('place26', before + 1);
@@ -602,8 +604,8 @@ export function clubView(state, id, lang, now = new Date(), favorites = [], tab 
     + `<div class="lockup">${crest(club, 'xl')}<div class="title"><h2>${h(club.name[lang])}</h2>${art ? `<p class="motto">${h(art.motto[lang])}</p>` : ''}${line ? `<p>${h(line)}</p>` : ''}</div></div>`
     + (keys ? `<div class="keys">${keys}</div>` : '') + (SHOTS[`${id}-hero`] ? credit(`${id}-hero`, lang) : '')
     + `<button class="fav" data-fav="${h(id)}" aria-pressed="${on}">${on ? '★' : '☆'} ${t(on ? 'favorited' : 'favorite', lang)}</button>${fan === undefined ? '' : `<button class="own" data-mine="${fan === id ? '' : h(id)}">${t(fan === id ? 'myClub' : 'makeMine', lang)}</button>`}</div>`
-    + menu + (art && open === 'overview' ? soul(id, art, facts, lang) : '') + body
-    + (theme.site && open === 'overview' ? `<a class="site" href="${theme.site}" target="_blank" rel="noopener">${t('officialSite', lang)}</a>` : '') + '</div>';
+    + menu + (art && has('overview') ? soul(id, art, facts, lang) : '') + body
+    + (theme.site && has('overview') ? `<a class="site" href="${theme.site}" target="_blank" rel="noopener">${t('officialSite', lang)}</a>` : '') + '</div>';
 }
 
 // Автор и лицензия обязательны для фото с Wikimedia Commons.
@@ -656,6 +658,8 @@ function faces(own, club, lang, head) {
 const photoBy = (n, lang) => NEWS_PHOTOS[n.id]
   ? `<a class="by" href="${h(NEWS_PHOTOS[n.id][2])}" target="_blank" rel="noopener">${t('photoBy', lang)}: ${h(NEWS_PHOTOS[n.id][1])}</a>` : '';
 
+const feedTabs = (page, lang) => chips(['news', 'transfers'].map(k => [`#/${k}`, t(k, lang), k === page]));
+
 export function newsView(state, lang) {
   const list = [...state.news].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   if (!list.length) return empty(lang);
@@ -666,7 +670,7 @@ export function newsView(state, lang) {
   const briefs = plain.length ? `<section class="briefs"><h2>${t('brief', lang)}</h2>${plain.map(n => { const { club } = newsSubject(n, state);
     return `<article>${club ? crest(club) : '<i class="tv-mark">КПЛ</i>'}<div><h3>${h(n.title)}</h3><p>${h(n.body)}</p><small>${h(formatKickoff(n.publishedAt, lang).date)}</small> ${source(n.sourceUrl, lang)}</div></article>`; }).join('')}</section>` : '';
   const cards = lead ? [lead, ...seen] : [];
-  return banner('news', 'aktobe', lang) + `<div class="stories">${cards.map((n, i) => `<article${i ? '' : ' class="lead"'}>${cover(n, state)}<div class="story"><small>${h(formatKickoff(n.publishedAt, lang).date)}</small>`
+  return banner('news', 'aktobe', lang) + feedTabs('news', lang) + `<div class="stories">${cards.map((n, i) => `<article${i ? '' : ' class="lead"'}>${cover(n, state)}<div class="story"><small>${h(formatKickoff(n.publishedAt, lang).date)}</small>`
     + `<h3>${h(n.title)}</h3><p>${h(n.body)}</p>${photoBy(n, lang)}${source(n.sourceUrl, lang)}</div></article>`).join('')}</div>${briefs}`;
 }
 
@@ -674,7 +678,7 @@ export function transfersView(state, clubId, lang) {
   // На заставке свежий новичок выбранного клуба или лиги.
   const newest = [...state.transfers].sort((a, b) => b.date.localeCompare(a.date))
     .map(x => state.players.find(p => p.name === x.playerName && (!clubId || p.clubId === clubId) && bust(p.id))).find(Boolean);
-  const filter = banner('transfers', newest?.clubId ?? clubId ?? 'astana', lang, bust(newest?.id)) + `<nav class="chips scroll"><a href="#/transfers" class="${clubId ? '' : 'on'}">${t('all', lang)}</a>`
+  const filter = banner('transfers', newest?.clubId ?? clubId ?? 'astana', lang, bust(newest?.id)) + feedTabs('transfers', lang) + `<nav class="chips scroll"><a href="#/transfers" class="${clubId ? '' : 'on'}">${t('all', lang)}</a>`
     + state.clubs.map(c => `<a href="#/transfers/${h(c.id)}" class="${c.id === clubId ? 'on' : ''}">${h(c.name[lang])}</a>`).join('') + '</nav>';
   // Один переход из двух источников показываем один раз.
   const once = [...new Map(state.transfers.map(x => [`${x.playerName}|${x.to}`, x])).values()];

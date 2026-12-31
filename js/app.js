@@ -8,7 +8,8 @@ import { readCache, writeCache } from './cache.js';
 import { t } from './i18n.js';
 import * as views from './views.js';
 import { compareView } from './report.js';
-import { matchDay } from './fans.js';
+import { matchDay, seasonCalendar } from './fans.js';
+import { fanView } from './hub.js';
 import { playerView, searchView, searchResults } from './profile.js';
 import { goalView, newMoments, momentView, createGoalShow } from './goals.js';
 import { tvShow } from './tv.js';
@@ -137,6 +138,15 @@ async function reload(only) {
 }
 const refresh = oneAtATime(reload);
 
+// Установка на телефон: кнопка там, где браузер это умеет, для айфона подсказка.
+let installer = null;
+const installWay = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone ? null
+  : installer ? 'button' : /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'ios' : null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; render(); });
+addEventListener('appinstalled', () => { installer = null; render(); });
+// Без интернета приложение открывается из памяти телефона.
+if (SUPABASE_URL && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
 function render() {
   const [, page = 'matches', id = null, tab] = location.hash.split('/');
   const sample = useSample(location.search, state);
@@ -165,10 +175,11 @@ function render() {
     table: () => views.tableView(data, lang, id, id === 'whatif' ? whatIfView(data, lang, read(ifKey(), {}), Number(tab?.slice(1))) : ''),
     match: () => views.matchView(data, id, lang, now, tab, ratesOf(data, id, sample)),
     clubs: () => views.clubsView(data, lang, favorites, id),
-    club: () => views.clubView(data, id, lang, now, favorites, tab, mine),
-    player: () => playerView(data, id, lang, now),
+    club: () => views.clubView(data, id, lang, now, favorites, tab ?? 'overview', mine),
+    player: () => playerView(data, id, lang, now, tab ?? 'overview'),
     compare: () => compareView(data, id, tab, lang),
     search: () => searchView(lang),
+    fan: () => fanView(data, lang, now, { mine, install: installWay() }),
     news: () => views.newsView(data, lang),
     transfers: () => views.transfersView(data, id, lang),
   };
@@ -261,12 +272,12 @@ $('app').addEventListener('change', e => {
   const [a, b] = ['a', 'b'].map(k => $('app').querySelector(`[data-compare=${k}]`).value);
   location.hash = `#/compare/${a}/${b}`;
 });
-function saveDay(id) {
-  const data = themed(visible());
-  const link = Object.assign(document.createElement('a'), { download: `${id}.ics`, href: URL.createObjectURL(new Blob([matchDay(data, data.matches.find(m => m.id === id), lang)], { type: 'text/calendar' })) });
+function saveFile(name, text) {
+  const link = Object.assign(document.createElement('a'), { download: name, href: URL.createObjectURL(new Blob([text], { type: 'text/calendar' })) });
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);
 }
+const saveDay = id => { const data = themed(visible()); saveFile(`${id}.ics`, matchDay(data, data.matches.find(m => m.id === id), lang)); };
 async function share(button) {
   try {
     if (navigator.share) return await navigator.share({ title: document.title, url: location.href });
@@ -291,6 +302,9 @@ $('app').addEventListener('click', e => {
   if (line) { openRow = openRow === line ? null : line; return showRow(); }
   const cal = e.target.closest('[data-cal]')?.dataset.cal;
   if (cal) return saveDay(cal);
+  const whole = e.target.closest('[data-calall]')?.dataset.calall;
+  if (whole) return saveFile(`kpl-${whole}.ics`, seasonCalendar(themed(visible()), whole, lang));
+  if (e.target.closest('[data-install]')) { installer?.prompt(); installer = null; return render(); }
   if (e.target.closest('[data-share]')) return share(e.target.closest('[data-share]'));
   const drawn = e.target.closest('[data-story]');
   if (drawn) return story(drawn);
@@ -346,7 +360,7 @@ $('app').addEventListener('click', e => {
 });
 addEventListener('hashchange', e => {
   // Переключение вкладок того же матча или клуба не прыгает наверх.
-  const same = url => /#\/(match|club)\/[^/]+|#\/compare|#\/clubs|#\/table\/whatif/.exec(url)?.[0];
+  const same = url => /#\/(match|club|player)\/[^/]+|#\/compare|#\/clubs|#\/table\/whatif/.exec(url)?.[0];
   const stay = same(e.newURL) && same(e.newURL) === same(e.oldURL);
   let done = false;
   const show = () => { done = true; if (!stay) scrollTo(0, 0); render(); };
