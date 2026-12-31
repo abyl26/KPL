@@ -403,7 +403,7 @@ export function clubView(state, id, lang, now = new Date(), favorites = [], tab 
   const person = p => {
     const age = PLAYERS[p.id]?.[1];
     const src = bust(p.id), [first, ...rest] = p.name.split(' ');
-    return `<li><a href="#/player/${h(p.id)}">${src ? `<img class="face" src="${src}" alt="" loading="lazy" width="44" height="44">` : '<i class="face none"></i>'}`
+    return `<li><a href="#/player/${h(p.id)}">${src ? `<img class="face" src="${src}" srcset="${photo(p.id)} 320w, ${src} 640w" sizes="200px" alt="" loading="lazy">` : '<i class="face none"></i>'}`
       + `<b class="num">${p.number || ''}</b><span>${rest.length ? `<small>${h(first)}</small>${h(rest.join(' '))}` : h(first)}</span>${age ? `<small>${age}</small>` : ''}</a></li>`;
   };
   const group = (pos, title) => {

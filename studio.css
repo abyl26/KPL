@@ -103,3 +103,4 @@ em, i { font-style:normal; }
 .person .bio { margin-left:-8px; } .person .face { width:51%; }
 .tv .who-card > i { position:relative; display:block; aspect-ratio:640/653; } .tv .who-card > i::before { content:''; position:absolute; inset:24% 22% 0; background:rgba(255,255,255,.3); clip-path:polygon(30% 0,40% 8%,60% 8%,70% 0,100% 18%,88% 42%,78% 36%,78% 100%,22% 100%,22% 36%,12% 42%,0 18%); }
 @media (min-width:800px) { .person .face { width:44%; } }
+@media (min-width:800px) { .on-eleven .tv-card:has([data-look=trio]) > .plate { left:auto; right:34px; } }
