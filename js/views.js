@@ -22,6 +22,7 @@ import { ART } from './clubart.js';
 import { SHOTS, FOCUS, GALLERY } from './shots.js';
 import { NEWS_PHOTOS, GONE, ARRIVED } from './newsphotos.js';
 import { plate, duelColors } from './plate.js';
+import { leagueMap, roadFacts, tripLine } from './map.js';
 
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ENTITIES[c]);
@@ -416,7 +417,7 @@ export function matchView(state, id, lang, now, tab) {
     `<li>${badge(byId(state.clubs, cid), lang)} ${formDots(state, cid, lang)}</li>`).join('');
   const history = `<h3>${t('form', lang)}</h3><ul class="forms">${forms}</ul>`
     + (meetings ? `<h3>${t('h2h', lang)}</h3>${meetings}` : '');
-  const preview = duelPreview(state, match, lang);
+  const preview = tripLine(match, lang) + duelPreview(state, match, lang);
   const open = ['overview', 'lineups', 'stats', 'h2h'].includes(tab) ? tab : !events && lineups ? 'lineups' : 'overview';
   const menu = chips(['overview', 'lineups', 'stats', 'h2h'].map(k =>
     [`#/match/${h(id)}${k === 'overview' ? '/overview' : `/${k}`}`, t(k, lang), k === open]));
@@ -430,9 +431,40 @@ export function matchView(state, id, lang, now, tab) {
   return hero(state, match, lang, now) + `<div class="under">${menu}${show}</div><div class="place">${venue}${matchTools(match, lang)}</div>` + body;
 }
 
-export function clubsView(state, lang, favorites = []) {
+export function clubsView(state, lang, favorites = [], picked = null) {
   if (!state.clubs.length) return empty(lang);
-  return banner('clubs', 'kairat', lang) + tiles(state.clubs, lang, favorites);
+  const rows = standings(state.clubs, state.matches, state.events);
+  const chosen = byId(state.clubs, picked) ?? byId(state.clubs, favorites.find(f => THEMES[f])) ?? byId(state.clubs, rows[0]?.played ? rows[0].clubId : 'ordabasy') ?? state.clubs[0];
+  const info = CLUB_INFO[chosen.id];
+  // Карта и справка о выбранном клубе; ниже обложки, у каждого клуба своей формы.
+  const about = `<div class="map-club" style="${themeStyle(chosen.id)}">${crest(chosen, 'xl')}<h2>${h(chosen.name[lang])}</h2>${ART[chosen.id] ? `<p class="motto">${h(ART[chosen.id].motto[lang])}</p>` : ''}`
+    + `${info ? `<p>${h([info.city[lang], info.stadium].filter(Boolean).join(', '))}</p>` : ''}${roadFacts(state, chosen.id, lang)}<a class="go" href="#/club/${h(chosen.id)}">${t('openClub', lang)}</a></div>`;
+  const cover = c => {
+    const i = rows.findIndex(r => r.clubId === c.id), r = rows[i];
+    return `<a class="tile f-${THEMES[c.id]?.form ?? 'shield'}" href="#/club/${h(c.id)}" style="--c:${color(c.color)};${themeStyle(c.id)}">${card(c.id)}<i class="slab" aria-hidden="true"></i><span class="who">${crest(c, 'lg')}<strong>${h(c.name[lang])}</strong>`
+      + `${ART[c.id] ? `<small>${h(ART[c.id].motto[lang])}</small>` : ''}</span>${r?.played ? `<span class="state"><b>${t('nthPlace', lang).replace('{n}', i + 1).replace(/^(\d+)(.*)$/, '$1<i>$2</i>')}</b>${formDots(state, c.id, lang)}</span>` : ''}${favorites.includes(c.id) ? '<em class="star">★</em>' : ''}</a>`;
+  };
+  return banner('clubs', 'kairat', lang) + `<section class="atlas">${leagueMap(state, lang, chosen.id)}${about}<p class="note">${t('mapHint', lang)}</p></section>`
+    + `<div class="grid covers">${[...state.clubs].sort((a, b) => a.name[lang].localeCompare(b.name[lang], 'ru')).map(cover).join('')}</div>`;
+}
+
+// Ближайший матч афишей: два клуба, дата и дорога гостей.
+function nextPoster(state, match, lang) {
+  const [a, b] = [match.homeId, match.awayId].map(x => byId(state.clubs, x)), { date } = formatKickoff(match.kickoff, lang);
+  const side = c => `<span>${crest(c, 'xl')}<b>${h(c?.name[lang] ?? '?')}</b></span>`;
+  return `<a class="next-poster" href="#/match/${h(match.id)}" style="--home:${color(a?.color)};--away:${color(b?.color)}">${split(match)}${side(a)}<em>${match.status === 'live' ? 'LIVE' : h(date)}<small>${t('round', lang)} ${h(match.round)}</small></em>${side(b)}${tripLine(match, lang)}</a>`;
+}
+
+// Сезон клуба по турам: соперник, счёт и место после тура.
+function steps(state, id, played, lang) {
+  if (!played.length) return '';
+  const cells = played.map(m => {
+    const s = score(m, state.events), home = m.homeId === id, [own, their] = home ? [s.home, s.away] : [s.away, s.home];
+    const upTo = state.matches.filter(x => x.round <= m.round), place = standings(state.clubs, upTo, state.events).findIndex(r => r.clubId === id) + 1;
+    const other = byId(state.clubs, home ? m.awayId : m.homeId);
+    return `<li class="leg ${own > their ? 'win' : own < their ? 'loss' : 'draw'}"><a href="#/match/${h(m.id)}" aria-label="${h(other?.name[lang] ?? '')}"><small>${t('round', lang)} ${h(m.round)}</small>${crest(other)}<b>${own}:${their}</b><span>${place}</span></a></li>`;
+  });
+  return `<h3>${t('seasonSteps', lang)}</h3><ol class="legs">${cells.join('')}</ol><p class="note">${t('stepNote', lang)}</p>`;
 }
 
 export function clubView(state, id, lang, now = new Date(), favorites = [], tab = 'overview') {
@@ -441,8 +473,8 @@ export function clubView(state, id, lang, now = new Date(), favorites = [], tab 
   const on = favorites.includes(id);
   const place = standings(state.clubs, state.matches, state.events).findIndex(r => r.clubId === id);
   const row = standings(state.clubs, state.matches, state.events)[place];
-  const summary = row.played ? `<p class="summary">${t('place', lang)}: <b>${place + 1}</b> `
-    + `${t('points', lang)}: <b>${row.points}</b> ${formDots(state, id, lang)}</p>` : '';
+  const summary = row.played ? `<dl class="summary">${[[t('place', lang), place + 1], [t('ptsTitle', lang), row.points], [t('goalsTitle', lang), `${row.gf}:${row.ga}`]]
+    .map(([k, n]) => `<div><dt>${k}</dt><dd>${n}</dd></div>`).join('')}<div class="last"><dt>${t('form', lang)}</dt><dd>${formDots(state, id, lang)}</dd></div></dl>` : '';
   const own = state.players.filter(p => p.clubId === id);
   // Строка состава: лицо по плечи, позиция и главные цифры прошлого сезона.
   const person = p => {
@@ -466,7 +498,7 @@ export function clubView(state, id, lang, now = new Date(), favorites = [], tab 
   const games = list => list.map(m => matchCard(state, m, lang, now)).join('');
   const open = ['overview', 'matches', 'squad'].includes(tab) ? tab : 'overview';
   const menu = chips(['overview', 'matches', 'squad'].map(k => [`#/club/${h(id)}/${k}`, t(k, lang), k === open]));
-  const played = mine.filter(m => m.status === 'finished');
+  const played = mine.filter(m => m.status === 'finished').sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
   const conceded = played.map(m => score(m, state.events)[m.homeId === id ? 'away' : 'home']);
   const record = numbers([[row.played, t('matches', lang)], [row.won, t('wins', lang)], [row.drawn, t('draws', lang)], [row.gf, t('scored', lang)],
     [row.ga, t('conceded', lang)], [conceded.filter(n => n === 0).length, t('clean', lang)]]);
@@ -481,7 +513,8 @@ export function clubView(state, id, lang, now = new Date(), favorites = [], tab 
   const body = open === 'squad'
     ? (squad ? `${COACHES[id] ? `<p class="boss lead">${coachFace(id)}<span><small>${t('coach', lang)}</small><strong>${h(COACHES[id])}</strong></span></p>` : ''}${squad}<p class="note">${t('rosterHint', lang)}</p><p class="note">${t('squadNote', lang)} ${t('photoSource', lang)} ${t('coachSource', lang)}</p>${sofaNote('ratingAvg', lang)}` : empty(lang))
     : open === 'matches' ? games(mine) || empty(lang)
-    : summary + (next.length ? `<h3>${t('nextMatch', lang)}</h3>${games(next)}` : '') + rivals(state, id, lang)
+    : summary + (next.length ? `<h3>${t('nextMatch', lang)}</h3>${nextPoster(state, next[0], lang)}` : '') + steps(state, id, played, lang) + rivals(state, id, lang)
+      + (roadFacts(state, id, lang) ? `<h3>${t('roadTitle', lang)}</h3><section class="atlas">${leagueMap(state, lang, id, x => `#/club/${x}`)}${roadFacts(state, id, lang)}</section>` : '')
       + (art?.order ?? Object.keys(parts)).map(k => parts[k]).join('') + gallery(id, lang)
       + (last.length ? `<h3>${t('results', lang)}</h3>${games(last)}` : '') + (row.played ? record : '') + facts;
   const line = [info?.city[lang], info?.stadium].filter(Boolean).join(', ');

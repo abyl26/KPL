@@ -3,5 +3,5 @@ export const PLAYERS = {"p26-shakhter-6":["GK",37],"p26-shakhter-7":["GK",17],"p
 export const COACHES = {"ordabasy": "Карел Герартс", "kairat": "Жора Арутюнян", "astana": "Григорий Бабаян", "okzhetpes": "Ринат Алюетов", "aktobe": "Игорь Черевченко", "elimai": "Питер Левен", "tobol": "Мирослав Ромащенко", "zhenis": "Андрей Демченко", "ulytau": "Самат Смаков", "kyzylzhar": "Виталий Жуковский", "kaspiy": "Руслан Эсатов", "irtysh": "Ерлан Шойтымов", "atyrau": "Милич Чурчич", "altai": "Вахид Масудов", "shakhter": "Андрей Финонченко", "turan": "Талгат Байсуфинов"};
 
 // Ушли из клуба или записаны второй раз (в базе не удаляем): сверено с kffleague.kz и списком трансферов.
-const HIDDEN = new Set(['p26-irtysh-15', 'p26-irtysh-16', 'p26-irtysh-25', 'p26-tobol-15', 'p26-tobol-33', 'p26-ulytau-15', 'p26-ulytau-17']);
+const HIDDEN = new Set(['p26-aktobe-4','p26-aktobe-14','p26-aktobe-21','p26-irtysh-15', 'p26-irtysh-16', 'p26-irtysh-25', 'p26-tobol-15', 'p26-tobol-33', 'p26-ulytau-15', 'p26-ulytau-17']);
 export const roster = players => players.filter(p => !HIDDEN.has(p.id));

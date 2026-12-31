@@ -118,7 +118,7 @@ function render() {
     matches: () => views.matchesView(data, lang, now, id ?? 'all', favorites),
     table: () => views.tableView(data, lang, id),
     match: () => views.matchView(data, id, lang, now, tab),
-    clubs: () => views.clubsView(data, lang, favorites),
+    clubs: () => views.clubsView(data, lang, favorites, id),
     club: () => views.clubView(data, id, lang, now, favorites, tab),
     player: () => playerView(data, id, lang, now),
     compare: () => compareView(data, id, tab, lang),
@@ -216,10 +216,25 @@ $('app').addEventListener('click', e => {
 });
 addEventListener('hashchange', e => {
   // Переключение вкладок того же матча или клуба не прыгает наверх.
-  const same = url => /#\/(match|club)\/[^/]+|#\/compare/.exec(url)?.[0];
-  if (!same(e.newURL) || same(e.newURL) !== same(e.oldURL)) scrollTo(0, 0);
-  render();
+  const same = url => /#\/(match|club)\/[^/]+|#\/compare|#\/clubs/.exec(url)?.[0];
+  const stay = same(e.newURL) && same(e.newURL) === same(e.oldURL);
+  let done = false;
+  const show = () => { done = true; if (!stay) scrollTo(0, 0); render(); };
+  if (stay || !document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) return show();
+  // Эмблема, на которую нажали, перелетает в шапку клуба.
+  const flying = pressed?.isConnected && location.hash.startsWith('#/club/') ? pressed : null;
+  if (flying) {
+    for (const el of document.querySelectorAll('.clubhead .crest.xl')) el.style.viewTransitionName = 'none';
+    flying.style.viewTransitionName = 'crest';
+  }
+  const move = document.startViewTransition(show);
+  // На медленном телефоне страница важнее красоты: не ждём кадр дольше 0,15 с.
+  setTimeout(() => { if (!done) move.skipTransition(); }, 150);
+  // Прерванный переход не ошибка: страница всё равно уже показана.
+  for (const step of [move.ready, move.finished]) step.catch(() => {});
 });
+let pressed = null;
+addEventListener('click', e => { pressed = e.target.closest?.('a[href^="#/club/"]')?.querySelector('.crest') ?? null; }, true);
 setInterval(render, 15000);
 // Запасное полное обновление; в скрытой вкладке не качаем.
 setInterval(() => { if (!document.hidden) refresh(); }, 300000);
