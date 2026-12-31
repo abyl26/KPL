@@ -1,5 +1,5 @@
 // Тестовый сезон: выдуманные счёт, голы, составы и статистика. В базу не пишется.
-import { PLAYERS } from './squads.js';
+import { PLAYERS, roster } from './squads.js';
 import { season } from './rating.js';
 
 // До первого настоящего матча сайт показывает тестовый сезон; ?real его выключает, ?demo включает всегда.
@@ -76,7 +76,9 @@ function play(match, state, meta, until) {
     corners: pair(1, 8), fouls: pair(7, 17), offsides: pair(0, 4) } };
 }
 
-export function demoState(state, now = new Date(), meta = PLAYERS) {
+export function demoState(source, now = new Date(), meta = PLAYERS) {
+  // Ушедшие из клуба в тестовых матчах не играют.
+  const state = { ...source, players: roster(source.players) };
   const events = [], lineups = [];
   let live = false;
   const matches = state.matches.map(m => {
@@ -91,5 +93,5 @@ export function demoState(state, now = new Date(), meta = PLAYERS) {
       : { ...m, stats: game.stats, ratings: game.ratings, status: 'finished', period: null, periodStartedAt: null };
   });
   const filled = new Set(lineups.map(l => l.id));
-  return { ...state, matches, events, lineups: [...lineups, ...(state.lineups ?? []).filter(l => !filled.has(l.id))] };
+  return { ...source, matches, events, lineups: [...lineups, ...(state.lineups ?? []).filter(l => !filled.has(l.id))] };
 }

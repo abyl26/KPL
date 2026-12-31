@@ -4,6 +4,7 @@ import { t } from './i18n.js';
 import { bust, head } from './photos.js';
 import { SOFA } from './sofa.js';
 import { career } from './career.js';
+import { seasons, teamByName } from './seasons.js';
 import { rate, sofaNote } from './rating.js';
 import { PLAYERS } from './squads.js';
 import { THEMES, themeStyle } from './themes.js';
@@ -32,13 +33,51 @@ function careerView(state, p, lang) {
   if (!list.length) return '';
   const date = d => `${d.slice(5)}.${d.slice(0, 4)}`;
   const words = { 'No team': 'noClub', 'Career break': 'noClub', Unknown: 'noClub', Retired: 'retired' };
-  return `<h3>${t('career', lang)}</h3><ol class="career">` + list.map(x => {
+  return `<h3>${t('moves', lang)}</h3><ol class="career">` + list.map(x => {
     const own = state.clubs.find(c => c.id === x.clubId);
     const name = words[x.team] ? t(words[x.team], lang) : own ? own.name[lang] : x.team;
     const kind = x.kind === 1 ? t('loan', lang) : x.kind === 2 ? t('loanEnd', lang) : '';
-    return `<li${own ? ` style="${themeStyle(own.id)}"` : ''}>${own ? crest(own) : '<i class="spot"></i>'}<span>${own ? `<a href="#/club/${h(own.id)}">${h(name)}</a>` : h(name)}${kind ? `<small>${kind}</small>` : ''}</span>`
+    return `<li${own ? ` style="${themeStyle(own.id)}"` : ''}>${own ? crest(own) : teamByName(x.team) ? `<img class="crest" src="img/teams/${teamByName(x.team)}.webp" alt="" loading="lazy">` : '<i class="spot"></i>'}<span>${own ? `<a href="#/club/${h(own.id)}">${h(name)}</a>` : h(name)}${kind ? `<small>${kind}</small>` : ''}</span>`
       + `<time>${date(x.from)}, ${x.to ? date(x.to) : t('now', lang)}</time></li>`;
   }).join('') + `</ol>${sofaNote('sofaData', lang)}`;
+}
+
+// Карьера по сезонам, как в Sofascore: сезон, команда, матчи, голы, передачи, оценка.
+const RESERVES = { Aktobe: 'aktobe', Astana: 'astana', Atyrau: 'atyrau', 'Irtysh Pavlodar': 'irtysh', 'FC Altay': 'altai', Kyzylzhar: 'kyzylzhar', Okzhetpes: 'okzhetpes', 'FC Tobol Kostanay': 'tobol',
+  'Ordabasy Shymkent': 'ordabasy', 'FK Zhenys': 'zhenis', Ulytau: 'ulytau', 'Shakhter Karagandy': 'shakhter', 'FC Turan': 'turan', 'FC Yelimay': 'elimai', 'FC Kaspiy Aktau': 'kaspiy' };
+function seasonTable(state, rows, lang) {
+  let last = '';
+  const line = r => {
+    const spare = / Reserves?$/.test(r.name) ? r.name.replace(/ Reserves?$/, '') : null;
+    const own = state.clubs.find(c => c.id === (r.clubId ?? RESERVES[spare]));
+    const [code, age] = (r.nation ?? '').split(' U');
+    const name = r.nation ? `${land(code, lang)}${age ? ` <small>${t('youth', lang).replace('{n}', age)}</small>` : ''}`
+      : `${h(own ? own.name[lang] : spare ?? r.name)}${spare ? ` <small>${t('reserve', lang)}</small>` : ''}`;
+    const mark = own ? crest(own) : `<img class="crest" src="img/teams/${r.teamId}.webp" alt="" loading="lazy">`;
+    const same = r.season === last; last = r.season;
+    return `<tr${same ? ' class="same"' : ''}${own ? ` style="${themeStyle(own.id)}"` : ''}><td>${same ? '' : r.season}</td><td>${own ? `<a href="#/club/${h(own.id)}">` : '<span>'}${mark}<b>${name}</b>${own ? '</a>' : '</span>'}</td>`
+      + `<td>${r.played}</td><td>${r.goals || '–'}</td><td>${r.assists || '–'}</td><td>${r.rating ? rate(r.rating) : '–'}</td></tr>`;
+  };
+  const sum = key => rows.reduce((n, r) => n + r[key], 0);
+  const scored = rows.filter(r => r.rating), played = scored.reduce((n, r) => n + r.played, 0);
+  return `<table class="seasons"><thead><tr>${['colSeason', 'colTeam', 'colGames', 'colGoals', 'colAssists', 'colRating'].map(k => `<th>${t(k, lang)}</th>`).join('')}</tr></thead><tbody>${rows.map(line).join('')}</tbody>`
+    + `<tfoot><tr><td></td><td>${t('total', lang)}</td>${['played', 'goals', 'assists'].map(k => `<td><b>${sum(k)}</b></td>`).join('')}<td>${played ? rate(scored.reduce((n, r) => n + r.rating * r.played, 0) / played) : '–'}</td></tr></tfoot></table>`;
+}
+
+function seasonsView(state, id, lang) {
+  const list = seasons(id), clubs = list.filter(r => !r.nation), nation = list.filter(r => r.nation);
+  return (clubs.length ? `<h3>${t('bySeason', lang)}</h3>${seasonTable(state, clubs, lang)}` : '')
+    + (nation.length ? `<h3>${t('national', lang)}</h3>${seasonTable(state, nation, lang)}` : '')
+    + (list.length ? `<p class="note">${t('colHint', lang)}</p>${sofaNote('sofaData', lang)}` : '');
+}
+
+// Последние матчи с оценками: соперник и цвет оценки.
+function lastGames(state, p, games, lang) {
+  const list = games.filter(m => m.ratings?.[p.id]).slice(0, 8).reverse();
+  return list.length ? `<h3>${t('lastGames', lang)}</h3><div class="last-games">${list.map(m => {
+    const rival = state.clubs.find(c => c.id === (m.homeId === p.clubId ? m.awayId : m.homeId));
+    return `<a href="#/match/${h(m.id)}" title="${h(rival?.name[lang] ?? '')}" style="--h:${Math.round(Math.max(6, Math.min(78, (m.ratings[p.id] - 5.5) * 26)))}px"><i></i>${rate(m.ratings[p.id])}${crest(rival)}</a>`;
+  }).join('')}</div>` : '';
 }
 
 function season26(id, lang) {
@@ -66,10 +105,10 @@ export function playerView(state, id, lang, now) {
     + (p.number ? `<span class="shirt" aria-hidden="true">${h(p.number)}</span>` : '') + (bust(p.id) ? `<img class="face" src="${bust(p.id)}" alt="" width="640" height="653">` : '')
     + `<div class="bio">${club ? `<a href="#/club/${h(club.id)}">${crest(club)} ${h(club.name[lang])}</a>` : ''}`
     + `<h2>${words.length > 1 ? `<small>${h(words.slice(0, -1).join(' '))}</small> ` : ''}${h(words.at(-1))}</h2><dl>${facts}</dl></div></div>`
-    + `<h3>${t('season27', lang)}</h3>`
+    + `<div class="cols"><div>${lastGames(state, p, games, lang)}${seasonsView(state, id, lang)}</div><aside><h3>${t('season27', lang)}</h3>`
     + numbers([[s.played, t('matches', lang)], [s.minutes, t('minutes', lang)], [s.goals, t('goals', lang)],
       [s.assists, t('assists', lang)], [s.yellow, t('yellows', lang)], [s.red, t('reds', lang)]])
-    + season26(id, lang) + careerView(state, p, lang)
+    + season26(id, lang) + careerView(state, p, lang) + '</aside></div>'
     + (games.length ? `<h3>${t('matches', lang)}</h3>${games.map(m => matchCard(state, m, lang, now)).join('')}` : '');
 }
 

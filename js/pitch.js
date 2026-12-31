@@ -1,6 +1,6 @@
 // Составы на поле: хозяева и гости у своих ворот; на широком экране поле лежит горизонтально.
 import { PLAYERS, COACHES } from './squads.js';
-import { photo, head } from './photos.js';
+import { photo, head, chest } from './photos.js';
 import { rate, average, season, sofaNote } from './rating.js';
 import { crest, escapeHtml as h } from './views.js';
 import { plate } from './plate.js';
@@ -28,6 +28,9 @@ export function arrange(list, formation, meta) {
   return { keeper, sizes, lines: sizes.map(n => field.slice(from, from += n)).filter(l => l.length) };
 }
 
+// Жетон игрока: форма клуба, из которой выходит портрет; без фото номер.
+export const token = p => `<span class="token f-${THEMES[p.clubId]?.form ?? 'shield'}"><i></i>${chest(p.id) ? `<img src="${chest(p.id)}" alt="">` : `<b>${p.number || h(surname(p)[0])}</b>`}</span>`;
+
 // Значки у игрока: голы, карточки и минута замены.
 function marks(events, id) {
   const mine = events.filter(e => e.playerId === id);
@@ -53,12 +56,10 @@ function team(state, match, clubId, lang, meta, away) {
   // Инициал нужен только однофамильцам.
   const label = p => list.filter(x => surname(x) === surname(p)).length > 1 ? short(p) : surname(p);
   let n = 0;
-  // С фото номер переезжает в подпись, без фото остаётся в кружке.
+  // С фото номер переезжает в подпись, без фото остаётся на жетоне.
   const dot = p => {
-    const face = head(p.id);
-    const circle = face ? `<img class="face" src="${face}" alt="" width="54" height="54">` : `<b>${p.number || h(surname(p)[0])}</b>`;
-    const number = face && p.number ? `<i>${p.number}</i> ` : '';
-    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:${n++}">${circle}${marks(events, p.id)}${rate(mark(match, p.id))}<span>${number}${h(label(p))}</span></a>`;
+    const number = chest(p.id) && p.number ? `<i>${p.number}</i> ` : '';
+    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:${n++}">${token(p)}${marks(events, p.id)}${rate(mark(match, p.id))}<span>${number}${h(label(p))}</span></a>`;
   };
   const rows = [[keeper], ...lines].map(line => `<div class="line" style="--fit:${fit(line.map(label))}">${line.map(dot).join('')}</div>`);
   return {
@@ -109,9 +110,8 @@ export function pitch(state, match, lang, meta = PLAYERS) {
 export function dream(state, list, formation, lang) {
   const { keeper, lines } = arrange(list, formation, PLAYERS);
   const dot = p => {
-    const club = state.clubs.find(c => c.id === p.clubId), face = head(p.id);
-    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:0;${themeStyle(p.clubId)}">${face ? `<img class="face" src="${face}" alt="" width="54" height="54">` : `<b>${p.number || h(surname(p)[0])}</b>`}`
-      + `<i class="from">${crest(club)}</i>${rate(season(p.id))}<span>${h(surname(p))}</span></a>`;
+    const club = state.clubs.find(c => c.id === p.clubId);
+    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:0;${themeStyle(p.clubId)}">${token(p)}<i class="from">${crest(club)}</i>${rate(season(p.id))}<span>${h(surname(p))}</span></a>`;
   };
   return `<div class="pitch solo dream"><div class="half home" data-cut="stripes">${[[keeper], ...lines].map(l => `<div class="line" style="--fit:${fit(l.map(surname))}">${l.map(dot).join('')}</div>`).join('')}</div></div>`;
 }
