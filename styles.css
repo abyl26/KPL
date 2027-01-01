@@ -538,3 +538,6 @@ body.clubbed .chips a.on { background:var(--accent-club); color:#0a1420; }
   .podium { gap:14px; }
   .step b { font-size:22px; } .step span { font-size:34px; }
 }
+
+.auto { margin: 12px 0; }
+.auto .warn { color: #ff4655; }

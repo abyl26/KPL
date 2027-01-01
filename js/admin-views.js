@@ -55,7 +55,7 @@ const readers = {
     // Пустой выбор убирает состав с сайта.
     if (!players.length) return { type: 'removeLineup', payload: { id: `${matchId}:${clubId}` } };
     if (players.length !== 11 || new Set(players).size !== 11) throw new Error(`Состав: отметь ровно 11 игроков (сейчас ${players.length})`);
-    if (v.formation && !FORMATIONS.includes(v.formation)) throw new Error('Расстановка: выбери из списка');
+    if (v.formation && !(/^\d(-\d){2,4}$/.test(v.formation) && v.formation.split('-').reduce((a, n) => a + Number(n), 0) === 10)) throw new Error('Расстановка: выбери из списка');
     return { type: 'saveLineup', payload: { id: `${matchId}:${clubId}`, matchId, clubId, players, formation: v.formation || null } };
   },
   stats(v) {
@@ -103,7 +103,7 @@ function lineupForm(state, match, clubId, name) {
   const key = `${match.id}:${clubId}`;
   return `<details data-section="lineup-${h(clubId)}"><summary><h2>Состав: ${h(name)}</h2></summary><form data-kind="lineup" data-key="${h(key)}">`
     + `<input type="hidden" name="matchId" value="${h(match.id)}"><input type="hidden" name="clubId" value="${h(clubId)}">`
-    + field('Расстановка', `<select name="formation">${option('', 'По позициям игроков', formation)}${FORMATIONS.map(f => option(f, f, formation)).join('')}</select>`)
+    + field('Расстановка', `<select name="formation">${option('', 'По позициям игроков', formation)}${[...new Set([...FORMATIONS, formation].filter(Boolean))].map(f => option(f, f, formation)).join('')}</select>`)
     + `<p class="count">Отмечено: <b>${chosen.length}</b> из 11</p>${ticks}<button class="primary">Сохранить состав</button></form></details>`;
 }
 
@@ -115,6 +115,16 @@ function statsForm(match) {
     + field('Владение мячом у хозяев, %', input('possession', 'number', value('possession', 0)))
     + STATS.map(k => `<div class="pair"><span>${STAT_NAMES[k]}</span>${input(`${k}_h`, 'number', value(k, 0))}${input(`${k}_a`, 'number', value(k, 1))}</div>`).join('')
     + '<button class="primary">Сохранить статистику</button></form></details>';
+}
+
+const ago = (iso, now) => Math.max(0, Math.round((now - new Date(iso)) / 60000));
+function autoPanel(match, sync, now) {
+  if (match.auto === undefined) return '';
+  if (!match.auto) return '<div class="auto"><p>Этот матч ведёшь ты. Данные лиги сюда не приходят.</p><button type="button" data-auto="on">Включить автосчёт</button></div>';
+  const late = sync && (ago(sync.ranAt, now) > 15 || sync.note);
+  return `<div class="auto"><p>Счёт, события, составы и статистика приходят с сайта лиги.</p>`
+    + (late ? `<p class="warn">${sync.note ? h(sync.note) : 'Автосчёт молчит'}. Без ошибок работал ${sync.okAt ? `${ago(sync.okAt, now)} мин назад` : 'ещё ни разу'}.</p>` : '')
+    + '<button type="button" data-auto="off">Вести вручную</button></div>';
 }
 
 export function adminView(state, ui, now) {
@@ -137,7 +147,7 @@ export function adminView(state, ui, now) {
     const minute = parseInt(liveMinute(match, now).text, 10) || '';
     const events = state.events.filter(e => e.matchId === match.id).sort((a, b) => a.minute - b.minute).map(e =>
       `<div class="row"><span>${e.minute}' ${EVENTS.find(x => x[0] === e.type)?.[1] ?? h(e.type)} · ${h(clubName(e.clubId))} ${h(state.players.find(p => p.id === e.playerId)?.name ?? '')}</span>`
-      + `<button type="button" data-remove="removeEvent" data-id="${h(e.id)}">Удалить</button></div>`).join('');
+      + (match.auto ? '</div>' : `<button type="button" data-remove="removeEvent" data-id="${h(e.id)}">Удалить</button></div>`)).join('');
     const step = (attr, label) => `<button type="button" ${attr}>${label}</button>`;
     const period = match.status === 'live' ? match.period : match.status;
     const steps = ({
@@ -151,8 +161,9 @@ export function adminView(state, ui, now) {
     const clock = period === 'first' || period === 'second'
       ? `<form data-kind="clock"><input type="hidden" name="matchId" value="${h(match.id)}">`
         + field('Поправить минуту на табло', input('minute', 'number')) + '<button>Поправить</button></form>' : '';
-    live = field('Матч', `<select id="pick-match">${ordered.map(m => option(m.id, title(m), match.id)).join('')}</select>`)
-      + `<h2>${home} : ${away} · ${stateName(match)}</h2><div class="buttons">${steps}</div>` + clock
+    const head = field('Матч', `<select id="pick-match">${ordered.map(m => option(m.id, title(m), match.id)).join('')}</select>`)
+      + `<h2>${home} : ${away} · ${stateName(match)}</h2>` + autoPanel(match, ui.sync, now);
+    live = match.auto ? head + events : head + `<div class="buttons">${steps}</div>` + clock
       + `<form data-kind="event"><input type="hidden" name="matchId" value="${h(match.id)}">`
       + field('Клуб игрока', `<select name="clubId" id="pick-club">${[match.homeId, match.awayId].map(c => option(c, clubName(c), clubId)).join('')}</select>`)
       + field('Игрок (при замене: кто уходит)', `<select name="playerId">${players}</select>`)

@@ -50,6 +50,10 @@ const handlers = {
     return { ...state, lineups: upsert(state.lineups ?? [], lineup) };
   },
   removeLineup: (state, { id }) => ({ ...state, lineups: remove(state.lineups ?? [], id) }),
+  setAuto(state, { matchId, auto }) {
+    findMatch(state, matchId);
+    return patchMatch(state, matchId, { auto });
+  },
   setPeriod(state, { matchId, period, at }) {
     if (!ALLOWED[period]?.(findMatch(state, matchId))) throw new Error('Сейчас так переключить матч нельзя');
     return patchMatch(state, matchId, { status: 'live', period, periodStartedAt: at });

@@ -42,6 +42,9 @@ const count = form => { form.querySelector('.count b').textContent = form.queryS
 async function load() {
   if (client && !(await client.auth.getSession()).data.session) { app.innerHTML = loginForm; return; }
   state = await store.load();
+  // Состояние автосчёта: без него страница тоже работает.
+  const sync = client && (await client.from('sync_state').select('ran_at,ok_at,note').eq('id', 'kff').maybeSingle()).data;
+  ui.sync = sync ? { ranAt: sync.ran_at, okAt: sync.ok_at, note: sync.note } : null;
 }
 
 async function refresh(reset) {
@@ -108,6 +111,7 @@ app.addEventListener('click', e => {
   if (b.dataset.period) run(ASK[b.dataset.period], 'setPeriod', { matchId, period: b.dataset.period, at: new Date().toISOString() });
   if ('finish' in b.dataset) run('Завершить матч?', 'finishMatch', { matchId });
   if ('reset' in b.dataset) run('Вернуть матч в «не начат»?', 'resetMatch', { matchId });
+  if (b.dataset.auto) run(b.dataset.auto === 'on' ? 'Включить автосчёт? События и составы, внесённые вручную, заменятся данными лиги.' : 'Вести этот матч вручную?', 'setAuto', { matchId, auto: b.dataset.auto === 'on' });
   if (b.dataset.remove) run('Удалить?', b.dataset.remove, { id: b.dataset.id });
 });
 
