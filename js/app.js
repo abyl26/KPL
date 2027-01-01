@@ -164,6 +164,8 @@ const installWay = () => matchMedia('(display-mode:standalone)').matches || navi
   : installer ? 'button' : /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'ios' : null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; render(); });
 addEventListener('appinstalled', () => { installer = null; render(); });
+// Фото источника не открылось: остаётся эмблема клуба под ним.
+addEventListener('error', e => { if (e.target.matches?.('.far')) e.target.remove(); }, true);
 // Без интернета приложение открывается из памяти телефона.
 if (SUPABASE_URL && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
@@ -196,7 +198,7 @@ function render() {
   document.body.classList.toggle('clubbed', look !== '');
   const pages = {
     matches: () => views.matchesView(data, lang, now, id ?? 'all', favorites, mine, sample ? stage : null),
-    table: () => views.tableView(data, lang, id, id === 'whatif' ? whatIfView(data, lang, read(ifKey(), {}), Number(tab?.slice(1))) : ''),
+    table: () => views.tableView(data, lang, id, id === 'whatif' ? whatIfView(data, lang, read(ifKey(), {}), Number(tab?.slice(1))) : '', tab),
     match: () => views.matchView(data, id, lang, now, tab, ratesOf(data, id, sample)),
     clubs: () => views.clubsView(data, lang, favorites, id),
     club: () => views.clubView(data, id, lang, now, favorites, tab ?? 'overview', mine),
@@ -206,7 +208,7 @@ function render() {
     fan: () => fanView(data, lang, now, { mine, install: installWay() }),
     posts: () => posts ? posts.postsView(themed(state), lang, now) : (import('./posts.js').then(m => { posts = m; render(); }), `<p class="loading" role="status"><i aria-hidden="true"></i>${t('storyWait', lang)}</p>`),
     ...Object.fromEntries(GAMES.map(k => [k, () => play(k)])),
-    news: () => views.newsView(data, lang),
+    news: () => views.newsView(data, lang, id),
     transfers: () => views.transfersView(data, id, lang),
   };
   let html = (pages[page] ?? pages.matches)();

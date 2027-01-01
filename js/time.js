@@ -14,6 +14,7 @@ export function formatKickoff(iso, lang) {
   return {
     date: lang === 'kz' ? kazakhDate(value)
       : new Intl.DateTimeFormat('ru-RU', { timeZone: ZONE, day: 'numeric', month: 'long' }).format(value),
+    day: new Intl.DateTimeFormat('ru-RU', { timeZone: ZONE, day: '2-digit', month: '2-digit' }).format(value),
     time: new Intl.DateTimeFormat('ru-RU', { timeZone: ZONE, hour: '2-digit', minute: '2-digit' }).format(value),
   };
 }

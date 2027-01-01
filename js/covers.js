@@ -1,6 +1,5 @@
-// Обложки новостей: снимок из источника, а без него портрет игрока или стадион на цветах клуба.
-import { photo, bust } from './photos.js';
-import { HISTORY, PLACES } from './history.js';
+// Обложки новостей: снимок источника, а без него эмблема на цветах клуба.
+import { photo } from './photos.js';
 import { THEMES, themeStyle } from './themes.js';
 import { NEWS_PHOTOS } from './newsphotos.js';
 import { crest, escapeHtml as h } from './views.js';
@@ -23,22 +22,23 @@ export function newsSubject(story, state) {
   return { player, club };
 }
 
-// Есть ли у новости картинка: снимок, портрет или стадион. Крупный снимок годится наверх страницы.
-const LARGE = new Set(['astana', 'krasniqi', 'marochkin', 'twente']);
-export const largeShot = story => LARGE.has(NEWS_PHOTOS[story.id]?.[0]);
-export function pictured(story, state) {
-  if (NEWS_PHOTOS[story.id]) return true;
-  const { player, club } = newsSubject(story, state);
-  return Boolean(player && bust(player.id) || club && HISTORY[club.id]?.ground);
+// Все клубы, о которых идёт речь: и прежний, и новый.
+export function newsClubs(story, state) {
+  const text = `${plain(story.title)} ${plain(story.body)}`, own = newsSubject(story, state).club?.id;
+  return state.clubs.filter(c => c.id === own || [c.name.ru, c.name.kz].some(n => text.includes(`«${stem(n)}`))).map(c => c.id);
 }
 
+// Фото только от источника: прямая ссылка из ленты или сохранённый снимок. Чужой портрет к новости не ставим.
+const remote = story => { try { const u = new URL(story.image); return u.protocol === 'https:' ? u.href : null; } catch { return null; } };
+// Крупный снимок годится наверх страницы: у этих источников фото от 750 точек.
+const LARGE = new Set(['astana', 'krasniqi', 'marochkin', 'twente']), WIDE = /^https:\/\/(kpl\.kz|kffleague\.kz|fctobol\.kz)\//;
+export const largeShot = story => LARGE.has(NEWS_PHOTOS[story.id]?.[0]) || WIDE.test(remote(story) ?? '');
+export const pictured = story => Boolean(remote(story) || NEWS_PHOTOS[story.id]);
+
 export function cover(story, state) {
-  const shot = NEWS_PHOTOS[story.id];
-  if (shot) return `<span class="cover shot" aria-hidden="true"><img class="view" src="img/news/${shot[0]}.webp" alt="" loading="lazy" style="object-position:${shot[3]}"></span>`;
-  const { player, club } = newsSubject(story, state);
-  const face = player && bust(player.id);
-  const ground = !face && club && HISTORY[club.id]?.ground;
-  const art = face ? `<img class="cut" src="${face}" alt="">` : ground ? `<img class="view" src="img/${PLACES[ground] ? 'places' : 'shots'}/${ground}.webp" alt="" loading="lazy">` : '';
-  return `<span class="cover p-${club ? THEMES[club.id]?.pattern ?? 'plain' : 'nation'}" style="${h(club ? themeStyle(club.id) : '')}" aria-hidden="true">`
-    + `${art}${club ? crest(club, face || ground ? 'lg' : 'xl solo') : ''}</span>`;
+  const shot = NEWS_PHOTOS[story.id], link = remote(story);
+  if (shot && !link) return `<span class="cover shot" aria-hidden="true"><img class="view" src="img/news/${shot[0]}.webp" alt="" loading="lazy" style="object-position:${shot[3]}"></span>`;
+  const { club } = newsSubject(story, state);
+  return `<span class="cover p-${club ? THEMES[club.id]?.pattern ?? 'plain' : 'nation'}" style="${h(club ? themeStyle(club.id) : '')}" aria-hidden="true">${club ? crest(club, 'xl solo') : ''}`
+    + `${link ? `<img class="view far" src="${h(link)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</span>`;
 }
