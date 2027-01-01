@@ -4,9 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>КПЛ Live</title>
+  <meta name="description" content="Живой счёт, таблица, составы и новости казахстанской Премьер-лиги. Сайт болельщиков.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="КПЛ Live">
+  <meta property="og:title" content="КПЛ Live: казахстанский футбол">
+  <meta property="og:description" content="Живой счёт, таблица, составы и новости казахстанской Премьер-лиги. Сайт болельщиков.">
+  <meta property="og:url" content="https://abyl26.github.io/KPL/">
+  <meta property="og:image" content="https://abyl26.github.io/KPL/img/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="img/icon-180.png">
-  <link rel="icon" href="img/icon-192.png">
+  <link rel="icon" href="img/mark.svg" type="image/svg+xml">
+  <link rel="icon" href="img/icon-192.png" sizes="192x192">
   <meta name="theme-color" content="#081420">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@500;600;700&family=Golos+Text:wght@400;500;600&display=swap">
@@ -30,9 +41,11 @@
   <link rel="stylesheet" href="world.css">
   <link rel="stylesheet" href="burst.css">
   <link rel="stylesheet" href="games.css">
+  <link rel="stylesheet" href="brand.css">
   <link rel="preconnect" href="https://qquddpauqjmrxvadzivf.supabase.co" crossorigin>
   <link rel="modulepreload" href="js/app.js">
   <link rel="modulepreload" href="js/i18n.js">
+  <link rel="modulepreload" href="js/brand.js">
   <link rel="modulepreload" href="js/views.js">
   <link rel="modulepreload" href="js/soul.js">
   <link rel="modulepreload" href="js/world.js">
@@ -82,10 +95,12 @@
 </head>
 <body>
   <div class="top">
-    <header><a class="logo" href="#/matches">КПЛ <em>Live</em></a><nav id="tabs" class="tabs"></nav><a class="find" href="#/search" aria-label="Поиск · Іздеу"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></a><button id="lang" type="button">ҚАЗ</button></header>
+    <header><a class="logo" href="#/matches"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M19 7H95.5Q98 7 97.6 9.5L83.2 90.5Q82.7 93 80.2 93H4.5Q2 93 2.4 90.5L16.8 9.5Q17.3 7 19 7Z" fill="#fec50c"/><g transform="translate(8.82 0) skewX(-10)" fill="none" stroke="#0a1420" stroke-linecap="round" stroke-linejoin="round"><path d="M31 22V78" stroke-width="11"/><path d="M31 50C50 50 46 22 65 22C81 22 81 45 66 45C61 45 58 42 58 38M31 50C50 50 46 78 65 78C81 78 81 55 66 55C61 55 58 58 58 62" stroke-width="9"/></g></svg><span>КПЛ <em>Live</em></span></a><nav id="tabs" class="tabs"></nav><a class="find" href="#/search" aria-label="Поиск · Іздеу"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></a><button id="lang" type="button">ҚАЗ</button></header>
   </div>
   <div id="demo" class="demo" hidden></div>
+  <aside id="hello" hidden></aside>
   <main id="app"><p class="loading" role="status"><i aria-hidden="true"></i>Загрузка · Жүктелуде</p></main>
+  <footer class="foot"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M19 7H95.5Q98 7 97.6 9.5L83.2 90.5Q82.7 93 80.2 93H4.5Q2 93 2.4 90.5L16.8 9.5Q17.3 7 19 7Z" fill="#fec50c"/><g transform="translate(8.82 0) skewX(-10)" fill="none" stroke="#0a1420" stroke-linecap="round" stroke-linejoin="round"><path d="M31 22V78" stroke-width="11"/><path d="M31 50C50 50 46 22 65 22C81 22 81 45 66 45C61 45 58 42 58 38M31 50C50 50 46 78 65 78C81 78 81 55 66 55C61 55 58 58 58 62" stroke-width="9"/></g></svg><p><b>КПЛ Live</b><span id="foot"></span></p></footer>
   <div id="goal" aria-live="assertive"></div>
   <dialog id="story"></dialog>
   <dialog id="card"></dialog>

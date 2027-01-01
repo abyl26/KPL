@@ -1,0 +1,33 @@
+/* Лицо сайта. Золотой, тёмно-синий и белый всегда наши; красный значит LIVE.
+   Одна форма: плашка с наклоном 10 градусов, как у знака. */
+:root { --brand:#fec50c; --slant:polygon(.55em 0,100% 0,calc(100% - .55em) 100%,0 100%); }
+
+/* Знак в шапке: один раз переворачивается, как табло */
+.logo { display:inline-flex; align-items:center; gap:9px; color:#fff; text-decoration:none; } .logo .mark { flex:none; width:38px; height:38px; animation:board-flip .7s cubic-bezier(.3,0,.2,1) .15s both; }
+.logo em { padding:0; background:none; color:var(--brand); clip-path:none; }
+@keyframes board-flip { from { transform:perspective(300px) rotateX(-180deg); } to { transform:perspective(300px) rotateX(0); } }
+.tabs a.on { color:var(--brand); }
+
+/* Загрузка тем же движением */
+.loading i { width:64px; height:64px; border:0; border-radius:0; background:url(img/mark.svg) center/contain no-repeat; animation:board-turn 1.5s cubic-bezier(.5,0,.2,1) infinite; }
+@keyframes board-turn { 0%,25% { transform:perspective(300px) rotateX(0); } 75%,100% { transform:perspective(300px) rotateX(360deg); } }
+
+/* Строка для новичков и подпись внизу */
+#hello { display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:center; box-sizing:border-box; width:min(100% - 32px,1180px); margin:14px auto 18px; padding-left:20px; background:linear-gradient(100deg,transparent 3px,var(--brand) 3.6px 9.4px,transparent 10px) no-repeat; } #hello[hidden] { display:none; }
+#hello p { margin:0; font-size:15px; line-height:1.4; color:#c9d5de; } #hello b { display:block; color:#fff; font:700 17px/1.25 var(--display); }
+#hello button { width:44px; height:44px; border:0; background:none; color:#b9c6d1; font-size:26px; line-height:1; cursor:pointer; }
+.foot { display:flex; align-items:center; gap:14px; max-width:1180px; box-sizing:border-box; margin:36px auto 0; padding:22px 16px calc(96px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); } .foot .mark { flex:none; width:52px; } .foot p { margin:0; } .foot b { display:block; font:700 19px/1.2 var(--display); } .foot span { display:block; margin-top:4px; color:#a9b8c4; font-size:15px; line-height:1.4; }
+
+/* Главные кнопки: та же плашка */
+#app .go:not(.plain), #card .go, #story .go { border-radius:0; clip-path:var(--slant); padding-inline:26px; } .go:focus-visible { outline:3px solid #fff; outline-offset:-6px; }
+
+/* Счёт: белая плашка с тем же наклоном */
+#app .duel i.now, #app .hero .score { --slant:polygon(.3em 0,100% 0,calc(100% - .3em) 100%,0 100%); border-radius:0; clip-path:var(--slant); padding-inline:.62em; }
+
+/* Полоска у заголовка с тем же наклоном */
+#app :is(.block,.newcomers,.headlines,.side,.round-report,.balance) > h2, #app .feed > .block h2, #app .briefs h2, #app .rail h2, #app:not([data-page="club"]) :is(.cols > div,.cols > aside,.teams) > h3, #app:not([data-page="club"]) > h3, #app .fan-rate > h3 { --bar:var(--accent-club,var(--brand)); border-left:0; padding-left:20px; background:linear-gradient(100deg,transparent 3px,var(--bar) 3.6px 9.4px,transparent 10px) no-repeat; }
+#app .block > h2.live { --bar:var(--live); color:#fff; }
+.onair p em, .hero.live .mid small { border-radius:0; clip-path:var(--slant); padding-inline:16px; }
+
+@media (min-width:800px) { .foot { padding-bottom:32px; } .logo .mark { width:42px; height:42px; } .logo { font-size:23px; } }
+@media (prefers-reduced-motion:reduce) { .logo .mark, .loading i { animation:none; } }

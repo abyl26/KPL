@@ -1,4 +1,5 @@
 // Картинка 1080×1920 для сторис: матч, состав, игрок или таблица в стиле нашей ТВ-графики.
+import { drawMark, BRAND } from './brand.js';
 import { score, standings } from './domain.js';
 import { THEMES } from './themes.js';
 import { SHOTS } from './shots.js';
@@ -59,9 +60,14 @@ export function box(ctx, x, y, w, h, r, color) { ctx.fillStyle = color; ctx.begi
 function shade(ctx, y, h, from, to) { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, from); g.addColorStop(1, to); ctx.fillStyle = g; ctx.fillRect(0, y, W, h); }
 
 function base(ctx, color) { ctx.fillStyle = color; ctx.fillRect(0, 0, W, H); }
+// Подпись сайта на каждой картинке: знак и имя.
+export function signature(ctx, x, y, size, lang) {
+  drawMark(ctx, x, y, size); const name = lang === 'kz' ? 'ҚПЛ' : 'КПЛ', px = Math.round(size * .5), mid = y + size * .52;
+  write(ctx, name, x + size * 1.16, mid, px, { align: 'left' }); ctx.font = `700 ${px}px ${DISPLAY}`;
+  write(ctx, 'Live', x + size * 1.16 + ctx.measureText(`${name} `).width, mid, px, { align: 'left', color: BRAND.gold });
+}
 function finish(ctx, lang, sample, credit) {
-  box(ctx, W / 2 - 150, 1716, 118, 62, 10, '#fec50c'); write(ctx, lang === 'kz' ? 'ҚПЛ' : 'КПЛ', W / 2 - 91, 1749, 36, { color: NAVY });
-  write(ctx, 'Live', W / 2 - 8, 1749, 40, { align: 'left' });
+  signature(ctx, W / 2 - 138, 1702, 84, lang);
   write(ctx, 'abyl26.github.io/KPL', W / 2, 1816, 30, { font: TEXT, weight: 500, color: 'rgba(255,255,255,.8)' });
   if (credit) write(ctx, credit, W / 2, 1862, 22, { font: TEXT, weight: 400, color: 'rgba(255,255,255,.6)' });
   if (sample) { box(ctx, 190, 74, W - 380, 58, 10, 'rgba(0,0,0,.6)'); write(ctx, t('sampleMark', lang), W / 2, 104, 28, { font: TEXT, weight: 600, width: W - 420 }); }

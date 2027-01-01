@@ -21,7 +21,7 @@ import { pickMine } from './home.js';
 import { whatIfView, bump, fillRound, cleanPicks, applyPicks } from './whatif.js';
 import { createFanRatings, fanRateView, sampleTotals } from './fanrate.js';
 import { playerStats } from './domain.js';
-import { fanStyle } from './themes.js';
+import { helloView, seeHello } from './brand.js';
 
 // Демо-режим без базы нужен только при разработке, поэтому подгружается по требованию.
 const store = SUPABASE_URL ? createRestStore(SUPABASE_URL, SUPABASE_KEY)
@@ -60,6 +60,7 @@ const read = (key, empty) => { try { return JSON.parse(localStorage.getItem(key)
 // Счёт из «Что если?»: у примера и настоящего сезона свои.
 const ifKey = () => useSample(location.search, state) ? 'kpl-if-sample' : 'kpl-if';
 let stage = null;
+let hello = seeHello(localStorage);
 function loadTally(id) {
   tallies.set(id, tallies.get(id) ?? null);
   // Нет таблицы прогнозов или связи: блок просто не показываем.
@@ -173,6 +174,9 @@ function render() {
   // В играх счёта нет, пометка о тестовых матчах там лишняя.
   $('demo').hidden = !$('demo').textContent || ['guess', 'eleven'].includes(page) && !failed;
   $('tabs').innerHTML = views.tabsView(page, lang);
+  $('hello').hidden = !hello || page !== 'matches' || id !== null; $('hello').innerHTML = hello ? helloView(lang) : '';
+  $('foot').textContent = t('footNote', lang);
+  document.querySelector('.logo span').firstChild.data = lang === 'kz' ? 'ҚПЛ ' : 'КПЛ ';
   if (!state) {
     // Данные не пришли вовсе: вместо вечной загрузки говорим об этом.
     if (failed) $('app').innerHTML = `<p class="empty">${t('offline', lang)}</p>`;
@@ -182,9 +186,9 @@ function render() {
   const fresh = visible();
   const data = themed({ ...fresh, players: roster(fresh.players) });
   const mine = pickMine(localStorage.getItem('kpl-mine'), favorites, data.clubs);
-  // Страница клуба целиком берёт его цвета, остальной сайт красится в цвет своего клуба.
+  // Цвета клуба живут на его странице и у его игроков. Остальной сайт всегда в наших цветах, чтобы его узнавали.
   const look = page === 'club' ? themeStyle(id) : page === 'player' ? themeStyle(state.players.find(p => p.id === id)?.clubId) : '';
-  document.body.style.cssText = look || fanStyle(mine);
+  document.body.style.cssText = look;
   if (sample && page === 'matches' && !id) $('demo').insertAdjacentHTML('beforeend', `<nav>${[['before', 'stBefore'], ['live', 'stLive'], ['after', 'stAfter']].map(([k, label]) => `<button type="button" data-stage="${k}" aria-pressed="${k === (stage ?? 'live')}">${t(label, lang)}</button>`).join('')}</nav>`);
   document.body.classList.toggle('clubbed', look !== '');
   const pages = {
@@ -305,6 +309,7 @@ async function story(button) {
   }
 }
 $('story').addEventListener('click', e => { if (e.target === $('story') || e.target.closest('[data-close]')) $('story').close(); });
+$('hello').addEventListener('click', e => { if (!e.target.closest('[data-hello]')) return; hello = false; localStorage.setItem('kpl-hello', '3'); $('hello').hidden = true; });
 $('demo').addEventListener('click', e => { if (e.target.dataset.stage) { stage = e.target.dataset.stage; render(); } });
 
 $('lang').addEventListener('click', () => {

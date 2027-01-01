@@ -13,7 +13,7 @@ import { seasonRoad } from './map.js';
 import { formatKickoff } from './time.js';
 import { escapeHtml as h } from './views.js';
 import { t } from './i18n.js';
-import { write, contain, cover, box, picture, emblem, place, theme } from './story.js';
+import { write, signature, contain, cover, box, picture, emblem, place, theme } from './story.js';
 
 const W = 1080, WHITE = '#f4f7f9', NAVY = '#0a1420', GOLD = '#fec50c', RED = '#ff4655';
 const TEXT = { font: "'Golos Text', sans-serif", weight: 500 };
@@ -93,7 +93,7 @@ export function postsView(state, lang, now) {
 /* Рисование. Содержимое живёт в поле между top и foot: у сторис сверху и снизу место занимают кнопки Instagram. */
 function frame(ctx, H, lang, credit) {
   const tall = H > 1500, top = tall ? 230 : 64, foot = tall ? H - 330 : H - 56;
-  box(ctx, 64, top, 112, 58, 10, RED); write(ctx, lang === 'kz' ? 'ҚПЛ' : 'КПЛ', 120, top + 31, 34, { width: 100 }); write(ctx, 'Live', 192, top + 31, 36, { align: 'left' });
+  signature(ctx, 58, top - 10, 82, lang);
   write(ctx, 'abyl26.github.io/KPL', W - 64, top + 31, 27, { ...TEXT, align: 'right', color: 'rgba(255,255,255,.85)' });
   if (credit) write(ctx, credit, 64, foot, 20, { ...TEXT, align: 'left', color: 'rgba(255,255,255,.62)', width: W - 128 });
   return { top: top + 92, foot: foot - 34 };
