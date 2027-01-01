@@ -1,6 +1,6 @@
 // Экран «Моё»: всё нужное болельщику в одном месте.
 import { chooseClub, myClub } from './home.js';
-import { escapeHtml as h } from './views.js';
+import { banner, escapeHtml as h } from './views.js';
 import { t } from './i18n.js';
 
 const ICONS = {
@@ -19,7 +19,7 @@ export function fanView(state, lang, now, { mine = null, install = null } = {}) 
   const byDate = [...state.matches].sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
   const last = byDate.filter(m => m.status === 'finished').at(-1), next = byDate.find(m => m.status === 'scheduled');
   const coming = club && byDate.some(m => m.status === 'scheduled' && (m.homeId === mine || m.awayId === mine));
-  return `<h1 class="page-title">${t('hubTitle', lang)}</h1>`
+  return banner('hubTitle', 'astana', lang)
     + (install ? `<section class="install"><img src="img/icon-192.png" alt="" width="64" height="64"><div><h2>${t('installTitle', lang)}</h2><p>${t(install === 'ios' ? 'installIos' : 'installHint', lang)}</p></div>${install === 'button' ? `<button type="button" data-install>${t('installGo', lang)}</button>` : ''}</section>` : '')
     + `<div class="fan-top">${club ? myClub(state, mine, lang) : chooseClub(state, lang)}</div>`
     + group('fanPlay', [link('#/guess', 'guess', 'fGuess'), link('#/eleven', 'eleven', 'fEleven'), link('#/table/whatif', 'whatif', 'fWhatif'), last && link(`#/match/${h(last.id)}/rates`, 'rates', 'fRates'), link('#/compare', 'compare', 'fCompare')])

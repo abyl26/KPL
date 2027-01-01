@@ -23,6 +23,4 @@
 /* ТВ-показ: имя целиком, номер на силуэте выше нижнего среза */
 #goal .tv-men figcaption > b small { white-space:normal; overflow:visible; text-overflow:clip; }
 .token .figure text { transform:translateY(-34px); }
-@media (max-width:799px) { #goal .tv-pitch .line .dot > span:last-child { padding-inline:2px; letter-spacing:-.03em; } }
-.tv-dot .token .figure text { display:none; }
 @media (max-width:799px) { .next-poster b { font-size:17px; overflow-wrap:normal; } }

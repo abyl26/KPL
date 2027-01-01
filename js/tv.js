@@ -62,7 +62,11 @@ function teamShow(state, club, lineup, lang) {
   };
   const line = ([key, men], i) => `<div class="tv-close" data-count="${men.length}" ${look}>${bars(i + 1)}${mark}<header>${crest(club)}<h2>${t(men.length > 1 || key === 'mf' ? key : `one_${key}`, lang)}</h2></header>`
     + `<div class="tv-men" style="--long:${Math.max(...men.map(p => p.name.split(' ').at(-1).length), 8)};--count:${men.length}">${men.map(man).join('')}</div></div>`;
-  const all = `<div class="tv-final-eleven" ${look}>${bars(total - 1)}<header>${crest(club)}<h2>${h(club.name[lang])}</h2><strong>${sizes.join('-')}</strong>${boss}</header>${tvField(state, club.id, lineup, lang)}</div>`;
+  const ages = list.map(p => PLAYERS[p.id]?.[1]).filter(Boolean), marks = list.map(p => SOFA[p.id]?.[5]).filter(Boolean);
+  const mean = own => (own.reduce((a, b) => a + Number(b), 0) / own.length).toFixed(1).replace('.', ',');
+  const facts = [[ages.length && mean(ages), t('avgAge', lang)], [marks.length > 5 && mean(marks), t('teamMark', lang)]].filter(([n]) => n)
+    .map(([n, label]) => `<div><dd>${n}</dd><dt>${label}</dt></div>`).join('');
+  const all = `<div class="tv-final-eleven" ${look}>${bars(total - 1)}<header>${mark}${crest(club, 'xl')}<h2>${h(club.name[lang])}</h2><strong>${sizes.join('-')}</strong>${boss}<dl>${facts}</dl></header>${tvField(state, club.id, lineup, lang)}</div>`;
   return [slide('open', open), ...groups.map((g, i) => slide('line', line(g, i))), slide('eleven', all)];
 }
 

@@ -8,7 +8,7 @@ import { land } from './profile.js';
 import { season, rate, sofaNote } from './rating.js';
 import { dayNumber, manOfDay, suggestions } from './games.js';
 import { TURF } from './stage.js';
-import { crest, escapeHtml as h } from './views.js';
+import { banner, crest, escapeHtml as h } from './views.js';
 import { t } from './i18n.js';
 
 const MEN = 5, TRIES = 6, DAY = 86400000;
@@ -79,7 +79,7 @@ export function hubView(state, solved, now, lang) {
     eleven: `<span class="mini">${TURF}${[[50, 82], [20, 60], [40, 62], [60, 62], [80, 60], [30, 38], [50, 42], [70, 38], [24, 16], [50, 12], [76, 16]].map(([x, y]) => `<i style="left:${x}%;top:${y}%"></i>`).join('')}</span>`,
   };
   const tile = (key, title, hint) => `<a class="g-tile t-${key}${solved[key] === 'lose' ? ' lost' : solved[key] ? ' done' : ''}" href="#/${key}"><span class="art">${art[key]}</span><b>${t(title, lang)}</b><small>${solved[key] ? t(solved[key] === 'lose' ? 'hubLost' : 'hubDone', lang) : t(hint, lang)}</small></a>`;
-  return `<h1 class="page-title">${t('games', lang)}</h1><p class="g-timer">${t('hubNew', lang).replace('{h}', hours).replace('{m}', m)}</p>`
+  return banner('games', 'elimai', lang) + `<p class="g-timer">${t('hubNew', lang).replace('{h}', hours).replace('{m}', m)}</p>`
     + `<div class="g-tiles">${tile('guess', 'gTitle', 'fGuessHint')}${tile('rating', 'rTitle', 'rHint')}${tile('path', 'wTitle', 'wHint')}${tile('eleven', 'eTitle', 'fElevenHint')}</div>`;
 }
 

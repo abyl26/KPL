@@ -1,0 +1,59 @@
+/* Финальный вид. Вся команда на поле: слева титр, справа поле во всю высоту, игроки крупно */
+#goal .tv-final-eleven { display:grid; grid-template-rows:auto minmax(0,1fr); height:100%; background:#071218; }
+#goal .tv-final-eleven > header { position:relative; z-index:3; isolation:isolate; overflow:hidden; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:4px 12px; box-sizing:border-box; width:100%; margin:0; padding:30px 16px 12px; text-align:left; background:linear-gradient(170deg,var(--main),color-mix(in srgb,var(--main) 88%,#000)); color:var(--on); }
+#goal .tv-final-eleven .tv-emblem { z-index:-1; right:-40px; top:-20px; width:200px; height:200px; fill:var(--on); opacity:.08; }
+#goal .tv-final-eleven header .crest { width:52px; height:52px; grid-row:1/3; } #goal .tv-final-eleven h2 { margin:0; color:var(--on); font:700 clamp(25px,7.4vw,34px)/1 var(--display); }
+#goal .tv-final-eleven .tv-boss, #goal .tv-final-eleven dl { color:var(--on); text-shadow:none; } #goal .tv-final-eleven header strong { grid-area:1/3/3/4; padding:10px 18px; clip-path:var(--slant); background:#f4f7f9; color:#0a1420; font:700 22px/1 var(--display); white-space:nowrap; }
+#goal .tv-final-eleven .tv-boss { margin:0; grid-column:2; font-size:14px; } #goal .tv-final-eleven .tv-boss small { display:none; } #goal .tv-final-eleven .coach-face, #goal .tv-final-eleven dl { display:none; }
+#goal .tv-pitch { position:relative; min-height:0; height:100%; margin:0; border-radius:0; background:#071218; overflow:hidden; }
+#goal .tv-pitch .field { position:absolute; inset:0 -9%; height:auto; margin:0; }
+.tv-ranks { position:absolute; inset:12px 4px 14px; container-type:size; } .tv-ranks > div { display:grid; grid-template-rows:repeat(var(--rows),1fr); height:100%; }
+.tv-rank { --w:min(calc(100cqh / var(--rows) * 1.24),calc(88cqw / max(4,var(--count))),300px); --h:min(calc(100cqh / var(--rows) * .97),calc(var(--w) * 1.22)); --pic:calc(max(var(--w),var(--h)) * 1.04); display:flex; justify-content:space-around; align-items:flex-end; justify-self:center; width:calc(84% + 16% * var(--near)); min-height:0; }
+.tv-dot { position:relative; flex:none; width:var(--w); height:var(--h); margin:0; font-size:var(--w); clip-path:inset(-12% 2.5% 0 round 10px); animation:man-in .5s cubic-bezier(.16,1,.3,1) calc(.15s + var(--n)*70ms) both; }
+.tv-dot > i { position:absolute; inset:15% 2.5% 0; border-radius:10px; background:linear-gradient(180deg,color-mix(in srgb,var(--main) 84%,#fff),var(--main) 45%,color-mix(in srgb,var(--main) 50%,#04101a)); }
+.tv-dot > :is(img,.figure) { position:absolute; left:50%; top:-2%; translate:-50% 0; width:var(--pic); max-width:none; height:auto; aspect-ratio:640/653; object-fit:contain; }
+.tv-dot > u { position:absolute; left:calc(2.5% + 7px); top:calc(15% + 6px); color:#fff; font:700 max(14px,.15em)/1 var(--display); text-decoration:none; text-shadow:0 1px 5px rgba(0,0,0,.8); }
+.tv-dot > figcaption { position:absolute; inset:auto 0 0; padding:.28em 2px .32em; background:#0a1420; color:#fff; font:700 clamp(10.5px,min(.135em,calc(1.34em / var(--l))),25px)/1.1 var(--display); text-align:center; white-space:nowrap; }
+@keyframes man-in { from { opacity:0; transform:translateY(-22px); } }
+@media (min-width:800px) {
+  #goal .tv-final-eleven { grid-template:minmax(0,1fr) / clamp(250px,25vw,420px) minmax(0,1fr); }
+  #goal .tv-final-eleven > header { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:0; height:100%; padding:40px 2.4vw 30px; }
+  #goal .tv-final-eleven .tv-emblem { right:-30%; top:auto; bottom:-8%; width:110%; height:auto; aspect-ratio:1; opacity:.09; }
+  #goal .tv-final-eleven header .crest { width:min(19vh,150px); height:min(19vh,150px); } #goal .tv-final-eleven h2 { margin:2.6vh 0 2.4vh; font-size:clamp(34px,3.7vw,66px); }
+  #goal .tv-final-eleven header strong { padding:.34em .8em; font-size:clamp(26px,2.5vw,42px); }
+  #goal .tv-final-eleven .tv-boss { display:flex; align-items:center; gap:14px; margin:4vh 0 0; font-size:clamp(17px,1.4vw,24px); text-align:left; } #goal .tv-final-eleven .tv-boss small { display:block; margin-bottom:3px; font-size:15px; opacity:.85; } #goal .tv-final-eleven .coach-face { display:grid; width:62px; height:62px; flex:none; }
+  #goal .tv-final-eleven dl { display:flex; gap:26px; margin:3.4vh 0 0; } #goal .tv-final-eleven dl div { max-width:130px; } #goal .tv-final-eleven dd { margin:0 0 4px; font:700 clamp(26px,2.3vw,38px)/1 var(--display); } #goal .tv-final-eleven dt { font-size:15px; line-height:1.25; opacity:.85; }
+  #goal .tv-pitch .field { inset:0 -3%; } .tv-ranks { inset:34px 2% 16px; } .tv-rank { width:calc(80% + 20% * var(--near)); }
+}
+@media (min-width:800px) and (max-height:520px) { #goal .tv-final-eleven dl { display:none; } }
+
+/* Метки на ТВ той же наклонной формы, что знак и счёт */
+.tv-plan > strong, #goal .tv-duel > strong { border-radius:0; clip-path:var(--slant); padding-inline:1em; }
+
+/* Главная новость: фото и текст рядом, заголовок виден сразу */
+@media (min-width:900px) {
+  #app .stories .lead { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); align-items:stretch; } #app .stories .lead .cover { height:400px; }
+  #app .stories .lead .story { align-self:center; padding:28px 32px; } #app .stories .lead h3 { font-size:clamp(26px,2.4vw,36px); }
+}
+
+/* Автор гола: мяч стоит у его имени */
+.scorers-line { grid-template-columns:1fr 1fr !important; gap:28px !important; } .scorers-line s { text-decoration:none; font-size:14px; } .scorers-line span:first-child s { order:-1; }
+
+/* Телефон: номер над плашкой, в ряду из пяти игроки стоят лесенкой, чтобы фамилии помещались целиком */
+@media (max-width:799px) {
+  .tv-dot > u { left:2.5%; top:auto; bottom:calc(1.72em * .8); padding:3px 6px 2px; border-radius:0 7px 0 0; background:#0a1420; font-size:13px; text-shadow:none; }
+  .tv-dot > figcaption { padding-inline:0; letter-spacing:-.035em; }
+  .tv-rank[style*="--count:5"] { --h:calc(var(--w) * 1.02); --pic:calc(var(--w) * .95); } .tv-rank[style*="--count:5"] .tv-dot { clip-path:none; } .tv-rank[style*="--count:5"] .tv-dot:nth-child(odd) { translate:0 -40px; }
+  .tv-rank[style*="--count:5"] figcaption { inset-inline:-9px; border-radius:6px; font-size:min(12px,calc(133px / var(--l))); } .tv-rank[style*="--count:5"] .tv-dot > u { bottom:20px; }
+}
+
+/* Один заголовок раздела на всём сайте: 22 пикселя и наклонная полоска знака */
+#app .fan-group > h2 { --bar:var(--brand); padding-left:20px; background:linear-gradient(100deg,transparent 3px,var(--bar) 3.6px 9.4px,transparent 10px) no-repeat; font:700 22px/1.2 var(--display); }
+#app .rail h2 { font-weight:700; } #app[data-page="player"] h3 { font-weight:700; }
+/* Цифры: общая панель с тонкими разделителями, без цветной черты под каждой */
+#app .numbers > div { border-bottom:0; }
+.round-report { border-top:0; border-radius:14px; } .g-man, .r-man { border-radius:14px; }
+/* Итог «Угадай рейтинг»: счёт слева, игроки справа на всю ширину */
+.r-end li img { width:54px; height:54px; border-radius:10px; object-fit:cover; object-position:50% 0; }
+@media (min-width:900px) { .r-end { max-width:none; display:grid; grid-template-columns:minmax(260px,1fr) 2fr; gap:20px 40px; align-items:start; } .r-end ol { grid-area:1/2/3/3; } .r-end .r-sum { margin:0; padding:34px 30px; border-radius:14px; background:var(--surface); font-size:22px; } .r-end .r-sum b { font-size:104px; } .r-end .g-acts { margin:0; } }
+@media (min-width:800px) { #app .fan-group li:last-child:nth-child(odd) { grid-column:1/-1; } }

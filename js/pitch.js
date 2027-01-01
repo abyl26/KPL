@@ -1,6 +1,6 @@
 // Составы на поле: хозяева и гости у своих ворот; на широком экране поле лежит горизонтально.
 import { PLAYERS, COACHES } from './squads.js';
-import { photo, head, chest, figure } from './photos.js';
+import { photo, head, chest, figure, bust } from './photos.js';
 import { rate, average, season, sofaNote } from './rating.js';
 import { crest, escapeHtml as h } from './views.js';
 import { plate } from './plate.js';
@@ -177,16 +177,16 @@ export function pitch(state, match, lang, meta = PLAYERS) {
     + `<p class="photo-credit note">${t('photoSource', lang)} ${t('coachSource', lang)}</p>`;
 }
 
-// Последняя сцена ТВ-показа: то же поле, но крупнее и без ссылок, касание листает дальше.
+// Последняя сцена ТВ-показа: вся команда крупно. Ряды делят высоту поровну, имя лежит на нижнем крае фото.
 export function tvField(state, clubId, lineup, lang, meta = PLAYERS) {
-  const { keeper, lines } = arrange(lineup.players.map(id => state.players.find(p => p.id === id)).filter(Boolean), lineup.formation, meta), rows = [[keeper], ...lines];
+  const men = lineup.players.map(id => state.players.find(p => p.id === id)).filter(Boolean);
+  const { keeper, lines } = arrange(men, lineup.formation, meta), rows = [[keeper], ...lines];
+  const label = p => men.filter(x => surname(x) === surname(p)).length > 1 ? short(p) : surname(p);
   let n = 0;
-  // Ряды стоят через равный шаг: иначе у дальней бровки фото закрывают фамилии.
-  const level = row => `;--ty:${Math.round((92 - 80 * row / Math.max(1, rows.length - 1)) * 100) / 100}`;
-  // Четверо и пятеро в ряду расходятся шире: длинным фамилиям нужно место.
-  const wider = (where, n) => n < 4 ? where : where.replace(/--tx:([\d.]+)/, (_, x) => `--tx:${Math.round((50 + (x - 50) * 1.12) * 100) / 100}`);
-  const dot = (p, where, inLine) => `<span class="dot tv-dot" style="--n:${n++};--fit:${Math.max(.8, fit(Array(inLine).fill(surname(p)), 335))};${where}">${token(p)}<span>${p.number ? `<i>${p.number}</i> ` : ''}${h(surname(p))}</span></span>`;
-  return `<div class="pitch solo tv-pitch" style="--rows:${rows.length}">${stand(state, [clubId], lang)}<div class="field">${TURF}<div class="half home" style="${themeStyle(clubId)}">${rows.map((l, row) => `<div class="line" style="--fit:${fit(l.map(surname), rowWidth(row, rows.length))}">${l.map((p, i) => dot(p, wider(place(row, rows.length, i, l.length), l.length) + level(row), l.length)).join('')}</div>`).join('')}</div></div></div>`;
+  const man = p => `<figure class="tv-dot" style="--n:${n++};--l:${Math.max(7, label(p).length)}"><i></i>${bust(p.id) ? `<img src="${bust(p.id)}" alt="" width="640" height="653">` : figure()}`
+    + `${p.number ? `<u>${p.number}</u>` : ''}<figcaption>${h(label(p))}</figcaption></figure>`;
+  const ranks = rows.map((l, row) => `<div class="tv-rank" style="--count:${l.length};--near:${Math.round((1 - row / Math.max(1, rows.length - 1)) * 100) / 100}">${l.map(man).join('')}</div>`);
+  return `<div class="pitch solo tv-pitch" style="--rows:${rows.length};--most:${Math.max(...rows.map(l => l.length))};${themeStyle(clubId)}"><div class="field">${TURF}</div><div class="tv-ranks"><div>${ranks.reverse().join('')}</div></div></div>`;
 }
 
 // Сборная сезона или тура: у всех одна форма, о клубе говорит эмблема.

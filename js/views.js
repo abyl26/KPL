@@ -60,7 +60,7 @@ export function crest(club, size = '') {
 }
 
 // Заставка раздела: снимок, знак лиги и название, как титр перед эфиром.
-const banner = (title, id, lang, face = '') => `<header class="banner" style="${themeStyle(id)}">`
+export const banner = (title, id, lang, face = '') => `<header class="banner" style="${themeStyle(id)}">`
   + (face ? `<img class="sign" src="img/crests/${h(id)}.png" alt="">` : SHOTS[`${id}-hero`] ? `<img class="view" src="img/shots/${h(id)}-hero.webp" alt="" style="object-position:${FOCUS[id]}">` : '')
   + `${face ? `<img class="man" src="${face}" alt="">` : ''}<b class="tv-mark">КПЛ</b><h1>${t(title, lang)}</h1></header>`;
 
@@ -236,9 +236,9 @@ function scorersLine(state, match) {
     const men = new Map();
     for (const e of goals.filter(e => ((e.clubId === match.homeId) !== (e.type === 'own_goal')) === home)) men.set(e.playerId, [...(men.get(e.playerId) ?? []), `${e.minute}'`]);
     return `<span>${[...men].map(([id, minutes]) => { const p = byId(state.players, id);
-      return `<b>${p ? face(id) : ''}<i>${h(p?.name.split(' ').at(-1) ?? '')}</i> <em>${h(minutes.join(', '))}</em></b>`; }).join('')}</span>`;
+      return `<b>${p ? face(id) : ''}<i>${h(p?.name.split(' ').at(-1) ?? '')}</i> <em>${h(minutes.join(', '))}</em><s aria-hidden="true">⚽</s></b>`; }).join('')}</span>`;
   };
-  return `<div class="scorers-line">${side(true)}<i aria-hidden="true">⚽</i>${side(false)}</div>`;
+  return `<div class="scorers-line">${side(true)}${side(false)}</div>`;
 }
 function hero(state, match, lang, now, slim) {
   const [home, away] = [match.homeId, match.awayId].map(id => byId(state.clubs, id));

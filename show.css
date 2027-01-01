@@ -27,7 +27,7 @@
 .tv-open h2 { margin:18px 0 0; font:700 clamp(54px,11vw,150px)/.95 var(--display); letter-spacing:-.03em; animation-delay:.12s; }
 .tv-open .tv-motto { margin:10px 0 0; color:var(--accent-club); font:600 clamp(20px,2.4vw,34px)/1.2 var(--display); animation-delay:.2s; }
 .tv-plan { display:flex; align-items:center; flex-wrap:wrap; gap:14px 26px; margin-top:26px; animation-delay:.3s !important; }
-.tv-plan > strong, .tv-final-eleven header strong { padding:.35em .6em; border-radius:9px; background:var(--main); color:var(--on); font:700 clamp(24px,2.6vw,38px)/1 var(--display); }
+.tv-plan > strong { padding:.35em .6em; border-radius:9px; background:var(--main); color:var(--on); font:700 clamp(24px,2.6vw,38px)/1 var(--display); }
 .tv-boss { display:flex; align-items:center; gap:12px; margin:0; font:600 clamp(17px,1.5vw,23px)/1.2 var(--display); text-align:left; } .tv-boss small { display:block; font:400 14px/1.3 'Golos Text',sans-serif; opacity:.86; }
 .tv-boss .coach-face { width:58px; height:58px; border-color:var(--main); }
 @keyframes rise { from { opacity:0; transform:translateY(34px); } }
@@ -79,18 +79,6 @@
   @keyframes beam-up { from { transform:translateY(100%); } }
 }
 
-/* Вся команда на поле */
-.tv-final-eleven { display:flex; flex-direction:column; background:#071218; }
-.tv-final-eleven > header { position:absolute; z-index:5; inset:0 0 auto; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:6px 12px; padding:28px 16px 14px; background:linear-gradient(180deg,rgba(3,9,15,.86),transparent); text-align:left; }
-.tv-final-eleven header .crest { width:54px; height:54px; } .tv-final-eleven header h2 { margin:0; font:700 clamp(28px,4vw,56px)/1 var(--display); } .tv-final-eleven header .tv-boss { grid-column:1/-1; font-size:16px; } .tv-final-eleven header .tv-boss small { display:inline; margin-right:7px; } .tv-final-eleven header .coach-face { display:none; }
-#goal .tv-pitch { position:absolute; inset:0; border-radius:0; } #goal .tv-pitch .stand { height:24%; } #goal .tv-pitch .stand > p { height:26px; }
-#goal .tv-pitch .field { position:absolute; inset:24% -4% 30px; height:auto; margin:0; }
-.tv-dot { animation:man-in .55s cubic-bezier(.16,1,.3,1) calc(.15s + var(--n)*80ms) both; } #goal .tv-dot { --step:calc((76vh - 30px) * .8 / (var(--rows) - 1)); --w:min(19vw * var(--s),10.4vh * var(--s),var(--step) - 34px); }
-@keyframes man-in { from { opacity:0; transform:translateY(-26px); } }
-@media (min-width:800px) {
-  .tv-final-eleven > header { grid-template-columns:auto auto 1fr auto; padding:38px 4vw 22px; gap:20px; } .tv-final-eleven header .crest { width:84px; height:84px; } .tv-final-eleven header .tv-boss { grid-column:auto; justify-self:end; font-size:21px; } .tv-final-eleven header .tv-boss small { display:block; } .tv-final-eleven header .coach-face { display:grid; } .tv-final-eleven header strong { justify-self:start; }
-  #goal .tv-pitch .stand > p { height:34px; } #goal .tv-pitch .stand { height:20%; } #goal .tv-pitch .field { inset:20% 4% 26px; } #goal .tv-dot { --step:calc((80vh - 26px) * .8 / (var(--rows) - 1)); --w:min(15vh * var(--s),var(--step) - 60px); } #goal .tv-pitch .line .dot > span:last-child { font-size:clamp(16px,2.4vh,23px); padding:4px 9px; } #goal .tv-pitch .dot > span:last-child i { display:inline; }
-}
 @media (prefers-reduced-motion:reduce) { :is(.tv-open,.tv-close,.tv-final-eleven) * { animation:none !important; } }
 
 /* Второй ряд кнопок спокойнее первого */
@@ -114,13 +102,10 @@
 .tops { margin:0; padding:0; list-style:none; } .tops a { display:grid; grid-template-columns:44px minmax(0,1fr) auto; align-items:center; gap:10px; padding:6px 0; border-top:1px solid var(--line); color:inherit; text-decoration:none; } .tops .face { width:44px; height:44px; } .tops span { font:500 16px/1.2 var(--display); } .tops b { font:700 18px/1 var(--display); }
 @media (max-width:799px) { .onair .feed-events li:nth-child(n+3) { display:none; } }
 /* Шапки сцен прижаты влево, схема одной строкой */
-#goal :is(.tv-close,.tv-final-eleven) > header { justify-content:start; width:100%; box-sizing:border-box; margin:0; }
-#goal .tv-final-eleven header strong { white-space:nowrap; }
+#goal .tv-close > header { justify-content:start; width:100%; box-sizing:border-box; margin:0; }
 #goal .tv-boss small { color:inherit; opacity:.86; }
-@media (min-width:800px) { #goal .tv-final-eleven > header { grid-template-columns:auto auto 1fr auto; } }
 #goal :is(.tv-men,.tv-open) small { color:#fff; opacity:.92; }
 #goal .tv-open .tv-emblem { display:none; }
-#goal .tv-final-eleven .tv-boss > span { white-space:nowrap; }
 /* Общие заливки ячеек здесь не нужны */
 :is(.allstats,.split-table) tbody :is(th,td), :is(.allstats,.split-table) tbody :is(td:first-child,td:nth-child(2)) { background:none; text-shadow:none; color:var(--text); }
 .allstats tbody th { color:var(--dim); } .allstats tbody td:nth-child(3) { color:var(--dim); font-size:16px; }
