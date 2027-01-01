@@ -26,6 +26,14 @@ export function place(row, rows, i, n, away) {
 
 // Ширина ряда на телефоне с учётом перспективы и шрифт подписи на широком экране: рядов больше, места меньше.
 export const rowWidth = (row, rows) => 306 * spot(0, depthAt(.93 - .79 * (rows > 1 ? row / (rows - 1) : 0), 'tall'), 'tall').s;
+// Подписи на телефоне: шрифт под свою ширину; если соседние фамилии всё равно сталкиваются, ряд встаёт лесенкой.
+export function labels(names, row, rows, away) {
+  const level = .065 + .385 * (rows > 1 ? row / (rows - 1) : 0);
+  const slot = 354 * .93 * spot(0, depthAt(away ? 1.02 - level : level, 'full'), 'full').s / names.length;
+  const fits = names.map(x => r(Math.max(.84, Math.min(1, (slot - 8) / (x.length * 8.3)))));
+  const wide = names.map((x, i) => x.length * 8.9 * fits[i] + 7);
+  return { fits, step: wide.some((w, i) => i > 0 && (w + wide[i - 1]) / 2 + 2 > slot) };
+}
 export const wideFit = (names, rows) => r(Math.max(.7, Math.min(1, (350 / Math.max(1, rows - 1) - 10) / (Math.max(...names.map(x => x.length + 3)) * 7.4))));
 
 const SIZE = { tall: [680, 800], wide: [1200, 560], full: [680, 2100] };

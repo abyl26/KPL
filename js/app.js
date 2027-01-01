@@ -231,6 +231,8 @@ function render() {
     shownHash = location.hash;
     $('app').innerHTML = html;
     shown = html;
+    // Открытая вкладка всегда на виду, даже если ряд длиннее экрана.
+    for (const on of $('app').querySelectorAll('.chips > .on')) { const row = on.parentElement; row.scrollLeft += on.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - on.offsetWidth) / 2; }
   }
   showSide();
   showRow();

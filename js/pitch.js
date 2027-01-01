@@ -10,7 +10,7 @@ import { spotNames, face } from './report.js';
 import { probable } from './probable.js';
 import { deep } from './deep.js';
 import { SOFA } from './sofa.js';
-import { TURF, TURF_FULL, place, rowWidth, wideFit } from './stage.js';
+import { TURF, TURF_FULL, place, rowWidth, wideFit, labels } from './stage.js';
 import { SHOTS, FOCUS } from './shots.js';
 import { t } from './i18n.js';
 
@@ -87,12 +87,15 @@ function team(state, match, clubId, lang, meta, away) {
   const hot = id => id === best ? ' data-hot="best"' : events.some(e => e.playerId === id && (e.type === 'goal' || e.type === 'penalty')) ? ' data-hot="goal"' : '';
   let n = 0;
   // С фото номер переезжает в подпись, без фото остаётся на жетоне.
-  const dot = (p, where, inLine) => {
+  const dot = (p, where, size) => {
     const number = chest(p.id) && p.number ? `<i>${p.number}</i> ` : '';
-    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:${n++};${where};--fit:${Math.max(.84, fit(Array(inLine).fill(label(p)), 306))}"${hot(p.id)}>${token(p)}${marks(events, p.id)}${rate(mark(match, p.id))}${facts(p, meta)}<span>${number}${h(label(p))}</span></a>`;
+    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:${n++};${where};--fit:${size}"${hot(p.id)}>${token(p)}${marks(events, p.id)}${rate(mark(match, p.id))}${facts(p, meta)}<span>${number}${h(label(p))}</span></a>`;
   };
   const all = [[keeper], ...lines];
-  const rows = all.map((line, row) => `<div class="line" style="--fit:${fit(line.map(label), rowWidth(row, all.length))};--fitw:${wideFit(line.map(label), all.length)}">${line.map((p, i) => dot(p, place(row, all.length, i, line.length, away), line.length)).join('')}</div>`);
+  const rows = all.map((line, row) => {
+    const names = line.map(label), { fits, step } = labels(names, row, all.length, away);
+    return `<div class="line" style="--fit:${fit(names, rowWidth(row, all.length))};--fitw:${wideFit(names, all.length)}"${step ? ' data-step' : ''}>${line.map((p, i) => dot(p, place(row, all.length, i, line.length, away), fits[i])).join('')}</div>`;
+  });
   return {
     head: `<p class="pitch-team${away ? ' away' : ''}"${dark(colour) ? ' data-light' : ''} style="${themeStyle(clubId)}">${crest(club)}<span>${h(club?.name[lang])}</span><small>${sizes.join('-')}</small>${rate(average(list.map(p => mark(match, p.id))))}${teamFacts(list, meta)}`
       + (COACHES[clubId] ? `<em class="coach">${t('coach', lang)}: ${h(COACHES[clubId])}</em>` : '') + '</p>',

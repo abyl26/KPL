@@ -470,7 +470,8 @@ const ICONS = { goal: '⚽', penalty: '⚽', own_goal: '⚽', yellow: '<em class
 function timeline(state, match, lang) {
   const name = pid => {
     const p = byId(state.players, pid);
-    return p ? `<a href="#/player/${h(p.id)}">${h(p.name)}</a>` : '';
+    const words = p?.name.split(' ') ?? [], last = words.pop();
+    return p ? `<a href="#/player/${h(p.id)}">${words.length ? `<i class="fn">${h(words.join(' '))} </i>` : ''}${h(last)}</a>` : '';
   };
   const events = state.events.filter(e => e.matchId === match.id).sort((a, b) => a.minute - b.minute);
   if (!events.length) return '';

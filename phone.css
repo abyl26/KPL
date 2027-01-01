@@ -1,0 +1,47 @@
+/* Телефон. Загружается последним и работает только на узком экране: компьютерный вид здесь не меняем. */
+@media (max-width:799px) {
+  a, button, summary, select, input { touch-action:manipulation; } html { -webkit-tap-highlight-color:rgba(254,197,12,.18); }
+
+  /* Верх экрана ниже: больше места матчам */
+  .top header { padding-block:8px; } .top header > button { min-width:48px; min-height:40px; }
+  .demo { flex-wrap:nowrap; gap:12px; padding:5px 16px; font-size:14px; white-space:nowrap; } .demo:has(nav) { flex-wrap:wrap; gap:4px 12px; } .demo nav { flex:1 0 100%; justify-content:center; } .demo nav button { min-height:34px; padding-inline:5px; letter-spacing:-.02em; }
+  #app .banner { min-height:92px; padding-top:20px; padding-bottom:10px; margin-bottom:12px; } #app .banner h1 { font-size:32px; }
+
+  /* Тур и фильтры в две строки: ни одна кнопка не обрезана */
+  #app .listbar { flex-wrap:wrap; gap:8px; } #app .listbar .rounds { flex:1 0 100%; grid-template-columns:52px 1fr 52px; } #app .listbar .rounds > b { text-align:center; } #app .listbar .rounds > b small { display:inline; margin:0 0 0 8px; }
+  #app .listbar .chips { flex:1 0 100%; display:grid !important; grid-template-columns:repeat(4,auto); gap:6px; padding:0; overflow:visible !important; mask-image:none; } #app .listbar .chips a { padding:12px 6px !important; text-align:center; }
+
+  /* Вкладки: удобны для пальца, три помещаются целиком */
+  #app .chips:not(.sub) a { padding-block:12px; } #app .chips:not(.sub):not(.scroll):has(> a:nth-child(3)):not(:has(> a:nth-child(4))) { display:grid; grid-template-columns:repeat(3,auto); gap:6px; } #app .chips:not(.sub):not(.scroll):has(> a:nth-child(3)):not(:has(> a:nth-child(4))) a { padding-inline:5px; text-align:center; font-size:14px; }
+  #app .chips:has(> a:nth-child(4)):not(:has(> a:nth-child(5))):not(.sub):not(.scroll) { gap:4px; } #app .chips:has(> a:nth-child(4)):not(:has(> a:nth-child(5))):not(.sub):not(.scroll) a { padding-inline:4px; letter-spacing:-.02em; }
+  #app .chips.sub a { padding:11px 2px; min-width:30px; text-align:center; } #app .under .chips { display:flex !important; overflow-x:auto !important; gap:6px !important; } #app .under .chips a { padding-inline:10px; font-size:14px; } #app:is([data-page=club],[data-page=player]) .chips:not(.sub):not(.scroll) { mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent); } #app .chips.sub { gap:4px 12px; }
+
+  /* Составы: до поля меньше строк, фамилии не сталкиваются */
+  #app .place { margin:0 0 8px; } #app .place:has(~ .teams) .acts { width:100%; } #app .place:has(~ .teams) .tv-play { flex:1; justify-content:center; }
+  .teams .stand { height:60px; } .teams .stand > p { display:none; }
+  #app .pitch-team .coach { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .teams .pitch .field .line .dot > span:last-child i { display:none; }
+  .teams .line[data-step] .dot:nth-child(even) { transform:translateY(21px); }
+  .teams .pitch .dot .joined { display:none; } .teams .pitch .dot .out { top:calc(var(--w) * .58); }
+  #app .subs li { grid-template-columns:54px minmax(0,1fr); } #app .subs p { grid-row:1/3; } #app .subs p .crest { width:26px; height:26px; }
+  #app .subs a { position:relative; flex-direction:row; align-items:center; gap:10px; min-height:52px; padding:3px 12px 3px 8px; text-align:left; } #app .subs a + a { border-top:1px solid rgba(255,255,255,.12); }
+  #app .subs a::before { display:none; } #app .subs a img, #app .subs a > i { flex:none; width:46px; height:46px; margin:0; font-size:20px; } #app .subs a span { flex:1; width:auto; min-width:0; padding:0; background:none; } #app .subs a b { font-size:16px; }
+  #app .subs a small { display:inline; margin-right:6px; font-size:14px; } #app .subs a small::before { content:'↑ '; color:#4fdc8b; } #app .subs a.off small::before { content:'↓ '; color:#ff8b94; } #app .subs a .rate { position:static; margin:0; }
+
+  /* Ход матча: фамилия целиком, имя скрыто */
+  #app .events li { grid-template-columns:minmax(0,1fr) 24px 42px 24px minmax(0,1fr); gap:0 6px; min-height:52px; } #app .events .fn { display:none; } #app .events .what { overflow-wrap:normal; hyphens:none; } #app .events .what :is(a,b) { font-size:14px; letter-spacing:-.02em; }
+
+  /* Клуб: шапка на половину экрана, кнопки под рукой */
+  #app .clubhead[class*=" p-"] { display:grid; grid-template-columns:1fr 1fr; align-content:end; gap:14px 8px; min-height:390px; padding:120px 16px 16px; } #app .clubhead > :is(.lockup,.keys) { grid-column:1/-1; min-width:0; }
+  #app .clubhead .backdrop { height:74%; } #app .clubhead .crest.xl { width:68px; height:68px; } #app .clubhead .lockup h2 { font-size:clamp(34px,11vw,46px); } #app .clubhead .lockup p { margin-top:6px; font-size:16px; } #app .clubhead .lockup .motto { margin-top:8px; font-size:18px; }
+  #app .clubhead :is(.fav,.own) { position:static; width:100%; min-width:0; min-height:46px; margin:0; padding:6px 8px; white-space:normal; font-size:14px; line-height:1.15; } #app .clubhead > .credit { top:12px; }
+
+  /* Мелкие ссылки: под палец не меньше 40 пикселей */
+  #app .source, #app .gram footer a { display:inline-block; padding-block:10px; } #app .gram footer { align-items:center; padding-block:4px; }
+  #app h2 > a { display:inline-block; padding-block:8px; } #app .f { font-size:13px; }
+  #app input[type=range] { height:44px; }
+}
+@media (max-width:345px) {
+  .teams .pitch .field .line:has(.dot) .dot:nth-child(n) > span:last-child { font-size:12px; letter-spacing:-.05em; } .teams .line .dot:nth-child(even) { transform:translateY(21px); }
+  .logo span { font-size:18px; } #app .chips { display:flex !important; overflow-x:auto !important; } .demo nav { gap:2px; } .demo nav button { padding-inline:3px; letter-spacing:-.045em; }
+}
