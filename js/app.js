@@ -1,3 +1,4 @@
+import { heightOf } from './insta.js';
 import { roster, PLAYERS } from './squads.js';
 import { bust } from './photos.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
@@ -165,6 +166,11 @@ const installWay = () => matchMedia('(display-mode:standalone)').matches || navi
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; render(); });
 addEventListener('appinstalled', () => { installer = null; render(); });
 // Фото источника не открылось: остаётся эмблема клуба под ним.
+addEventListener('message', e => {
+  if (e.origin !== 'https://www.instagram.com') return;
+  const tall = heightOf(e.data), frame = tall && [...document.querySelectorAll('.gram iframe')].find(f => f.contentWindow === e.source);
+  if (frame) frame.style.height = `${tall}px`;
+});
 addEventListener('error', e => { if (e.target.matches?.('.far')) e.target.remove(); }, true);
 // Без интернета приложение открывается из памяти телефона.
 if (SUPABASE_URL && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

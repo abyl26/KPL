@@ -19,6 +19,7 @@ import { photo, bust, chest, head as portrait, figure } from './photos.js';
 import { CLUB_INFO, TABLE_2026, SCORERS_2026, ASSISTS_2026 } from './info.js';
 import { PLAYERS, COACHES } from './squads.js';
 import { HISTORY, PLACES } from './history.js';
+import { postOf, clubOfPost, postView } from './insta.js';
 import { cover, pictured, largeShot, newsSubject, newsClubs } from './covers.js';
 import { SOUL } from './soul.js';
 import { ART } from './clubart.js';
@@ -163,7 +164,7 @@ function newcomers(state, lang) {
 
 // Лента без повторов: своя заметка без фото уступает новости источника о том же игроке.
 function feed(state) {
-  const list = [...state.news].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+  const list = state.news.filter(n => !postOf(n.sourceUrl)).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   const hero = n => newsSubject({ title: n.title, body: '' }, state).player?.id;
   const told = list.filter(n => n.id.startsWith('auto-') && pictured(n)).map(n => [hero(n), Date.parse(n.publishedAt)]).filter(([id]) => id);
   return list.filter(n => pictured(n) || n.id.startsWith('auto-') || !told.some(([id, at]) => Math.abs(at - Date.parse(n.publishedAt)) < 3 * 86400000 && id === hero(n)));
@@ -692,15 +693,19 @@ function faces(own, club, lang, head) {
 const photoBy = (n, lang) => NEWS_PHOTOS[n.id]
   ? `<a class="by" href="${h(NEWS_PHOTOS[n.id][2])}" target="_blank" rel="noopener">${t('photoBy', lang)}: ${h(NEWS_PHOTOS[n.id][1])}</a>` : '';
 
-const feedTabs = (page, lang) => chips(['news', 'transfers'].map(k => [`#/${k}`, t(k, lang), k === page]));
+const feedTabs = (page, lang) => chips([['news', t('news', lang)], ['news/instagram', 'Instagram'], ['transfers', t('transfers', lang)]].map(([k, label]) => [`#/${k}`, label, k === page]));
 
 export function newsView(state, lang, clubId) {
   const all = feed(state).slice(0, 60);
-  if (!all.length) return empty(lang);
+  const grams = state.news.filter(n => postOf(n.sourceUrl)).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+  if (clubId === 'instagram') return banner('news', 'aktobe', lang) + feedTabs('news/instagram', lang) + (grams.length ? `<p class="note hourly">${t('gramNote', lang)}</p><div class="grams">${grams.slice(0, 24).map(n => postView(n, lang)).join('')}</div>` : empty(lang));
+  if (!all.length && !grams.length) return empty(lang);
+  const shown = clubId ? grams.filter(n => clubOfPost(n) === clubId || newsClubs(n, state).includes(clubId)).slice(0, 6) : grams.slice(0, 3);
+  const posts = shown.length ? `<section class="block"><h2><a href="#/news/instagram">${t('gramPosts', lang)}</a></h2><div class="grams">${shown.map(n => postView(n, lang)).join('')}</div></section>` : '';
   const list = clubId ? all.filter(n => newsClubs(n, state).includes(clubId)) : all;
   const top = banner('news', 'aktobe', lang) + feedTabs('news', lang) + `<nav class="chips scroll"><a href="#/news" class="${clubId ? '' : 'on'}">${t('all', lang)}</a>`
     + state.clubs.map(c => `<a href="#/news/${h(c.id)}" class="${c.id === clubId ? 'on' : ''}">${h(c.name[lang])}</a>`).join('') + `</nav><p class="note hourly">${t('hourly', lang)}</p>`;
-  if (!list.length) return top + empty(lang);
+  if (!list.length) return top + (posts || empty(lang));
   // Наверху новость с крупным снимком, но не старше трёх дней от самой свежей.
   const fresh = list.filter(n => Date.parse(list[0].publishedAt) - Date.parse(n.publishedAt) < 3 * 86400000);
   const lead = fresh.find(largeShot) ?? list.find(pictured);
@@ -711,7 +716,8 @@ export function newsView(state, lang, clubId) {
   const tiles = cards.map((n, i) => `<article${i ? '' : ' class="lead"'}>${cover(n, state)}<div class="story"><small>${h(formatKickoff(n.publishedAt, lang).date)}</small>`
     + `<h3>${titled(n)}</h3>${n.body ? `<p>${h(n.body)}</p>` : ''}${photoBy(n, lang)}${original(n.sourceUrl, lang)}</div></article>`);
   const older = tiles.length > 13 ? `<details class="older"><summary>${t('olderNews', lang)}</summary><div class="stories">${tiles.slice(13).join('')}</div></details>` : '';
-  return `${top}<div class="stories">${tiles.slice(0, 13).join('')}</div>${older}${briefs}`;
+  const second = tiles.slice(4, 13).join('');
+  return `${top}<div class="stories">${tiles.slice(0, 4).join('')}</div>${posts}${second ? `<div class="stories">${second}</div>` : ''}${older}${briefs}`;
 }
 
 export function transfersView(state, clubId, lang) {
