@@ -116,12 +116,14 @@ const ICON_PATHS = {
   matches: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   table: '<path d="M4 6h16M4 12h16M4 18h10"/>',
   clubs: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
+  games: '<path d="M7 7h10a5 5 0 015 5l-1 5a2 2 0 01-3.6 1L15 15H9l-2.4 3A2 2 0 013 17l-1-5a5 5 0 015-5zM7.5 9.5v4M5.5 11.5h4M15.5 11h.01M17.5 13h.01"/>',
   news: '<path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h4"/>',
   fan: '<path d="M12 4l2.5 5 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8z"/>',
 };
 
+const HOME = { transfers: 'news', guess: 'games', eleven: 'games', rating: 'games', path: 'games' };
 export const tabsView = (page, lang) => Object.entries(ICON_PATHS).map(([p, path]) =>
-  `<a href="#/${p}" class="${p === (page === 'transfers' ? 'news' : page) ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>${t(p, lang)}</a>`).join('');
+  `<a href="#/${p}" class="${p === (HOME[page] ?? page) ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>${t(p, lang)}</a>`).join('');
 
 // Номер календарного дня в Казахстане (UTC+5).
 const day = value => Math.floor((new Date(value).getTime() + 5 * 3600000) / 86400000);
@@ -257,6 +259,17 @@ function hero(state, match, lang, now, slim) {
 
 export const chips = items => '<nav class="chips">'
   + items.map(([href, label, on]) => `<a href="${href}" class="${on ? 'on' : ''}">${label}</a>`).join('') + '</nav>';
+
+// Два соперника в таблице; до первого тура по итогам прошлого сезона.
+function pairTable(state, match, lang) {
+  const all = standings(state.clubs, state.matches, state.events), fresh = !all.some(r => r.played);
+  const rows = [match.homeId, match.awayId].map(id => {
+    const i = fresh ? TABLE_2026.findIndex(r => r[0] === id) : all.findIndex(r => r.clubId === id), r = fresh ? TABLE_2026[i] : all[i];
+    const [played, gd, points] = !r ? ['–', '–', '–'] : fresh ? [r[1], r[5] - r[6], r[7]] : [r.played, r.gd, r.points];
+    return { id, place: i + 1 || 99, played, gd: gd > 0 ? `+${gd}` : gd, points };
+  }).sort((a, b) => a.place - b.place);
+  return `<h3>${t(fresh ? 'pair26' : 'pairNow', lang)}</h3><table class="pair-table"><thead><tr><th></th><th></th>${['played', 'diff', 'points'].map(k => `<th>${t(k, lang)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr class="duo" style="${themeStyle(r.id)}"><td>${r.place === 99 ? '–' : r.place}</td><td>${badge(byId(state.clubs, r.id), lang)}</td><td>${r.played}</td><td>${r.gd}</td><td><b>${r.points}</b></td></tr>`).join('')}</tbody></table>`;
+}
 
 const formDots = (state, clubId, lang) => '<span class="form">' + form(clubId, state.matches, state.events)
   .map(r => `<i class="f ${r}">${t({ W: 'won', D: 'drawn', L: 'lost' }[r], lang)}</i>`).join('') + '</span>';
@@ -502,17 +515,17 @@ export function matchView(state, id, lang, now, tab, rates = '') {
     `<li>${badge(byId(state.clubs, cid), lang)} ${formDots(state, cid, lang)}</li>`).join('');
   const history = `<h3>${t('form', lang)}</h3><ul class="forms">${forms}</ul>`
     + (meetings ? `<h3>${t('h2h', lang)}</h3>${meetings}` : '');
-  const preview = tripLine(match, lang) + duelPreview(state, match, lang);
+  const preview = tripLine(match, lang) + pairTable(state, match, lang) + duelPreview(state, match, lang), named = state.lineups?.some(l => l.matchId === id);
   const names = ['overview', 'lineups', 'stats', ...(rates ? ['rates'] : []), 'h2h'];
-  const open = names.includes(tab) ? tab : !events && lineups ? 'lineups' : 'overview';
+  const open = names.includes(tab) ? tab : !events && named ? 'lineups' : 'overview';
   const menu = chips(names.map(k =>
     [`#/match/${h(id)}${k === 'overview' ? '/overview' : `/${k}`}`, t(k, lang), k === open]));
   const stats = statsView(state, match, lang);
-  const poster = lineups ? `<button type="button" class="go" data-story="lineup" data-id="${h(id)}">${t('storyLineup', lang)}</button>` : '';
+  const poster = named ? `<button type="button" class="go" data-story="lineup" data-id="${h(id)}">${t('storyLineup', lang)}</button>` : '';
   const body = open === 'lineups' ? lineups + poster || empty(lang)
     : open === 'stats' ? stats || empty(lang)
     : open === 'rates' ? rates
-    : open === 'h2h' ? preview + history : events ? `<div class="cols even"><div>${events}</div><div>${stats}${history}</div></div>` : preview + history;
+    : open === 'h2h' ? preview + history : events ? `<div class="cols even"><div>${events}</div><div>${stats}${pairTable(state, match, lang)}${history}</div></div>` : preview + history;
   const info = CLUB_INFO[match.homeId];
   const venue = info?.stadium ? `<p class="venue">${h(info.stadium)}, ${h(info.city[lang])}</p>` : '';
   const show = `<button type="button" class="tv-play" data-tv="${h(id)}" aria-label="${t('tvPlay', lang)}"><i aria-hidden="true"></i><span class="full">${t('tvPlay', lang)}</span><span class="brief">${t('tvShort', lang)}</span></button>`;

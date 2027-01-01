@@ -7,7 +7,10 @@ import { plate } from './plate.js';
 import { THEMES, themeStyle } from './themes.js';
 import { coachFace } from './coach.js';
 import { spotNames, face } from './report.js';
-import { TURF, place, rowWidth, wideFit } from './stage.js';
+import { probable } from './probable.js';
+import { deep } from './deep.js';
+import { SOFA } from './sofa.js';
+import { TURF, TURF_FULL, place, rowWidth, wideFit } from './stage.js';
 import { SHOTS, FOCUS } from './shots.js';
 import { t } from './i18n.js';
 
@@ -49,6 +52,20 @@ function marks(events, id) {
 // Оценка за матч; до игры вместо неё средняя за прошлый сезон.
 const mark = (match, id) => match.ratings ? match.ratings[id] ?? 0 : match.status === 'scheduled' ? season(id) : 0;
 
+// Что показать у игрока вместо оценки: возраст, рост или цену.
+const LENSES = ['rating', 'age', 'height', 'value'];
+const money = n => n >= 1e6 ? `€${(n / 1e6).toFixed(1).replace('.', ',')}м` : `€${Math.round(n / 1000)}к`;
+const fact = { age: (p, meta) => meta[p.id]?.[1], height: p => SOFA[p.id]?.[2], value: p => deep(p.id)?.value };
+const facts = (p, meta) => Object.entries(fact).map(([k, of]) => of(p, meta) ? `<em class="fact ${k}">${k === 'value' ? money(of(p, meta)) : of(p, meta)}</em>` : '').join('');
+// У команды средний возраст и рост, а цена общая.
+function teamFacts(list, meta) {
+  return Object.entries(fact).map(([k, of]) => {
+    const known = list.map(p => of(p, meta)).filter(Boolean), sum = known.reduce((a, b) => a + b, 0);
+    return known.length ? `<em class="fact ${k}">${k === 'value' ? money(sum) : k === 'age' ? (sum / known.length).toFixed(1).replace('.', ',') : Math.round(sum / known.length)}</em>` : '';
+  }).join('');
+}
+const lenses = lang => `<div class="lenses" role="group" aria-label="${t('lensTitle', lang)}">${LENSES.map(k => `<button type="button" data-lens="${k}" aria-pressed="${k === 'rating'}">${t(k === 'rating' ? 'lensRating' : k, lang)}</button>`).join('')}</div>`;
+
 // Лучший по оценке и авторы голов подсвечены на газоне.
 function bestOf(state, match) {
   if (match.status !== 'live' && match.status !== 'finished') return null;
@@ -72,12 +89,12 @@ function team(state, match, clubId, lang, meta, away) {
   // С фото номер переезжает в подпись, без фото остаётся на жетоне.
   const dot = (p, where) => {
     const number = chest(p.id) && p.number ? `<i>${p.number}</i> ` : '';
-    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:${n++};${where}"${hot(p.id)}>${token(p)}${marks(events, p.id)}${rate(mark(match, p.id))}<span>${number}${h(label(p))}</span></a>`;
+    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:${n++};${where}"${hot(p.id)}>${token(p)}${marks(events, p.id)}${rate(mark(match, p.id))}${facts(p, meta)}<span>${number}${h(label(p))}</span></a>`;
   };
   const all = [[keeper], ...lines];
   const rows = all.map((line, row) => `<div class="line" style="--fit:${fit(line.map(label), rowWidth(row, all.length))};--fitw:${wideFit(line.map(label), all.length)}">${line.map((p, i) => dot(p, place(row, all.length, i, line.length, away))).join('')}</div>`);
   return {
-    head: `<p class="pitch-team${away ? ' away' : ''}"${dark(colour) ? ' data-light' : ''} style="${themeStyle(clubId)}">${crest(club)}<span>${h(club?.name[lang])}</span><small>${sizes.join('-')}</small>${rate(average(list.map(p => mark(match, p.id))))}`
+    head: `<p class="pitch-team${away ? ' away' : ''}"${dark(colour) ? ' data-light' : ''} style="${themeStyle(clubId)}">${crest(club)}<span>${h(club?.name[lang])}</span><small>${sizes.join('-')}</small>${rate(average(list.map(p => mark(match, p.id))))}${teamFacts(list, meta)}`
       + (COACHES[clubId] ? `<em class="coach">${t('coach', lang)}: ${h(COACHES[clubId])}</em>` : '') + '</p>',
     html: `<div class="half ${away ? 'away' : 'home'}" data-cut="${THEMES[clubId]?.pattern ?? 'plain'}"${dark(colour) ? ' data-light' : ''} style="${themeStyle(clubId)};--kit:${colour};--kit-ink:${dark(colour) ? '#10202f' : '#ffffff'}">${(away ? rows.reverse() : rows).join('')}</div>`,
   };
@@ -132,7 +149,7 @@ function sheet(state, match, clubId, lang, meta, away) {
     + (COACHES[clubId] ? `<h4>${t('coach', lang)}</h4><p class="boss">${coachFace(clubId)}<strong>${h(COACHES[clubId])}</strong></p>` : '') + '</section>';
 }
 
-// На телефоне показываем одну команду крупно и переключаем кнопками.
+// На телефоне списки заявок длинные: показываем одну команду и переключаем кнопками.
 const switcher = (state, match, lang) => `<div class="switch">${[['home', match.homeId], ['away', match.awayId]].map(([side, id]) => {
   const club = state.clubs.find(c => c.id === id);
   return `<button type="button" data-side="${side}">${crest(club)}<span>${h(club?.name[lang])}</span></button>`;
@@ -143,15 +160,19 @@ const stand = (state, ids, lang) => `<div class="stand" aria-hidden="true">${ids
   + `<p>${ids.map((id, i) => `<b class="${i ? 'away' : 'home'}" style="${themeStyle(id)}">${`<span>${h(state.clubs.find(c => c.id === id)?.name[lang] ?? '')}</span><span>${t('league27', lang)}</span>`.repeat(3)}</b>`).join('')}</p></div>`;
 
 export function pitch(state, match, lang, meta = PLAYERS) {
+  // До матча пустые места занимает вероятный состав.
+  const guess = match.status === 'scheduled' ? [match.homeId, match.awayId].filter(id => !state.lineups?.some(l => l.matchId === match.id && l.clubId === id)).map(id => probable(state, match, id, meta)).filter(Boolean) : [];
+  if (guess.length) state = { ...state, lineups: [...(state.lineups ?? []), ...guess] };
   const [home, away] = [match.homeId, match.awayId].map((club, i) => team(state, match, club, lang, meta, i === 1));
   if (!home.html && !away.html) return '';
   const absent = !home.html ? match.homeId : !away.html ? match.awayId : null;
   const name = state.clubs.find(c => c.id === absent)?.name[lang];
   const missing = name ? `<p class="missing">${t('noLineup', lang).replace('{club}', h(name))}</p>` : '';
-  return (match.status === 'scheduled' ? `<p class="draft">${t('draft', lang)}</p>` : '')
-    + `<div class="teams" data-show="${home.html ? 'home' : 'away'}">${home.html && away.html ? switcher(state, match, lang) : ''}`
-    + `<div class="pitch-heads">${home.head}${away.head}</div><div class="pitch${home.html && away.html ? '' : ' solo'}">${stand(state, [match.homeId, match.awayId].filter(id => id !== absent), lang)}<div class="field">${TURF}${home.html}${away.html}</div></div>${missing}${substitutes(state, match, lang)}`
-    + `<div class="squads">${sheet(state, match, match.homeId, lang, meta)}${sheet(state, match, match.awayId, lang, meta, true)}</div></div>`
+  const both = home.html && away.html;
+  return (guess.length ? `<p class="draft probable"><b>${t('probable', lang)}</b> ${t('probableHint', lang)}</p>` : match.status === 'scheduled' ? `<p class="draft">${t('draft', lang)}</p>` : '')
+    + `<div class="teams${both ? ' both' : ''}" data-show="${home.html ? 'home' : 'away'}" data-view="rating">${lenses(lang)}`
+    + `<div class="pitch-heads">${home.head}${away.head}</div><div class="pitch${both ? '' : ' solo'}">${stand(state, [match.homeId, match.awayId].filter(id => id !== absent), lang)}<div class="field">${TURF}${both ? TURF_FULL : ''}${home.html}${away.html}</div></div>${missing}${substitutes(state, match, lang)}`
+    + `${both ? switcher(state, match, lang) : ''}<div class="squads">${sheet(state, match, match.homeId, lang, meta)}${sheet(state, match, match.awayId, lang, meta, true)}</div></div>`
     + (match.ratings ? `<p class="note">${t('ratingSample', lang)}</p>` : match.status === 'scheduled' ? sofaNote('ratingAvg', lang) : '')
     + `<p class="photo-credit note">${t('photoSource', lang)} ${t('coachSource', lang)}</p>`;
 }

@@ -89,10 +89,6 @@
 .seasons tr[style] td:first-child { box-shadow:inset 4px 0 var(--main); }
 .seasons tfoot td { background:var(--head); font-weight:600; } .seasons tfoot td:nth-child(2) { text-align:left; padding-left:12px; } .seasons tfoot td b { font:700 15px/1 var(--display); }
 .seasons td .rate { min-width:38px; }
-.last-games { display:flex; gap:6px; padding:12px 10px 10px; border-radius:10px; background:var(--surface); }
-.last-games a { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:7px; height:142px; }
-.last-games i { width:100%; max-width:34px; height:var(--h); border-radius:5px 5px 0 0; background:linear-gradient(0deg, transparent, color-mix(in srgb,var(--accent-club,var(--gold)) 70%,transparent)); }
-.last-games .crest { width:26px; height:26px; } .last-games .rate { margin-top:-7px; }
 .career li { min-height:48px; } .career span { font-size:15px; } .career li:first-child span { font-size:16px; } .career .crest { width:28px; height:28px; } .career time { font-size:14px; }
 
 /* Плотнее и спокойнее: заставка тонкая, таблица сразу под ней */

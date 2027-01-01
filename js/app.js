@@ -108,11 +108,14 @@ function showSpecial() {
   for (const m of [goal(1, 2), goal(2, 3), { event: { ...events[0], type: 'missed', minute: 74 }, match }, { phase: 'half', match }, { phase: 'full', match }, { phase: 'best', match, playerId: hero.id, mark: 9.1 }]) celebrate(momentView(world, m, lang));
 }
 
-// Выбранная на поле команда переживает обновление счёта.
-let picked = 'home';
+// Выбранные команда и показатель переживают обновление счёта.
+let picked = 'home', lens = 'rating';
 function showSide() {
   const box = $('app').querySelector('.teams');
-  if (!box?.querySelector('.switch')) return;
+  if (!box) return;
+  box.dataset.view = lens;
+  for (const button of box.querySelectorAll('[data-lens]')) button.setAttribute('aria-pressed', button.dataset.lens === lens);
+  if (!box.querySelector('.switch')) return;
   box.dataset.show = picked;
   for (const button of box.querySelectorAll('[data-side]')) button.setAttribute('aria-pressed', button.dataset.side === picked);
 }
@@ -172,7 +175,7 @@ function render() {
   const other = sample ? ['?real', 'showReal'] : state && useSample('', state) ? ['?', 'showSample'] : null;
   $('demo').innerHTML = `${note ? `<span>${note}</span>` : ''}${other ? `<a href="./${other[0]}${views.escapeHtml(location.hash)}">${t(other[1], lang)}</a>` : ''}`;
   // В играх счёта нет, пометка о тестовых матчах там лишняя.
-  $('demo').hidden = !$('demo').textContent || ['guess', 'eleven'].includes(page) && !failed;
+  $('demo').hidden = !$('demo').textContent || GAMES.includes(page) && !failed;
   $('tabs').innerHTML = views.tabsView(page, lang);
   $('hello').hidden = !hello || page !== 'matches' || id !== null; $('hello').innerHTML = hello ? helloView(lang) : '';
   $('foot').textContent = t('footNote', lang);
@@ -202,8 +205,7 @@ function render() {
     search: () => searchView(lang),
     fan: () => fanView(data, lang, now, { mine, install: installWay() }),
     posts: () => posts ? posts.postsView(themed(state), lang, now) : (import('./posts.js').then(m => { posts = m; render(); }), `<p class="loading" role="status"><i aria-hidden="true"></i>${t('storyWait', lang)}</p>`),
-    guess: () => play('guess'),
-    eleven: () => play('eleven'),
+    ...Object.fromEntries(GAMES.map(k => [k, () => play(k)])),
     news: () => views.newsView(data, lang),
     transfers: () => views.transfersView(data, id, lang),
   };
@@ -241,15 +243,19 @@ function render() {
 }
 
 // Игры подгружаем, только когда их открыли.
+const GAMES = ['games', 'guess', 'eleven', 'rating', 'path'];
 let games = null;
 function play(kind) {
   if (games) return games[kind]();
-  import('./games.js').then(m => {
-    games = m.createGames({ data: () => { const s = visible(); return themed({ ...s, players: roster(s.players) }); }, lang: () => lang, render, draw: drawEleven });
+  Promise.all([import('./games.js'), import('./daily.js')]).then(([m, d]) => {
+    const ways = { data: () => { const s = visible(); return themed({ ...s, players: roster(s.players) }); }, lang: () => lang, render, draw: drawEleven }, a = m.createGames(ways), b = d.createDaily(ways);
+    games = { ...b, ...a, input: el => a.input(el) || b.input(el), click: el => a.click(el) || b.click(el), leave() { a.leave(); b.leave(); } };
     render();
   }).catch(() => {});
   return `<p class="loading" role="status"><i aria-hidden="true"></i>${t('storyWait', lang)}</p>`;
 }
+// Таймер до новых загадок идёт, пока раздел открыт.
+setInterval(() => { if (location.hash === '#/games') render(); }, 60000);
 async function drawEleven(team) {
   const box = $('story');
   box.innerHTML = `<p class="loading" role="status"><i aria-hidden="true"></i>${t('storyWait', lang)}</p>`; box.showModal();
@@ -403,6 +409,8 @@ $('app').addEventListener('click', e => {
   }
   const side = e.target.closest('[data-side]')?.dataset.side;
   if (side) { picked = side; return showSide(); }
+  const seen = e.target.closest('[data-lens]')?.dataset.lens;
+  if (seen) { lens = seen; return showSide(); }
   const tv = e.target.closest('[data-tv]')?.dataset.tv;
   if (tv) {
     const data = themed(visible());

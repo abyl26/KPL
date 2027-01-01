@@ -11,7 +11,8 @@ import { rate, sofaNote } from './rating.js';
 import { PLAYERS } from './squads.js';
 import { THEMES, themeStyle } from './themes.js';
 import { strongView, inClubView, similarView } from './playerplus.js';
-import { crest, escapeHtml as h, matchCard, nextPoster, chips } from './views.js';
+import { recordsView } from './records.js';
+import { crest, escapeHtml as h, nextPoster, chips } from './views.js';
 
 const face = (p, size) => head(p.id) ? `<img class="face" src="${head(p.id)}" alt="" loading="lazy" width="${size}" height="${size}">` : `<i class="face-slot" style="${themeStyle(p.clubId)}">${figure('face none')}</i>`;
 
@@ -74,18 +75,21 @@ function seasonsView(state, id, lang) {
     + (list.length ? `<p class="note">${t('colHint', lang)}</p>${sofaNote('sofaData', lang)}` : '');
 }
 
-// Последние матчи с оценками: соперник и цвет оценки.
-function lastGames(state, p, games, lang) {
-  const list = games.filter(m => m.ratings?.[p.id]).slice(0, 8).reverse();
-  // Каждый матч строкой: соперник, счёт, минуты на поле, голы, карточки и оценка.
+// Матчи игрока строкой: соперник, минуты, гол, пас, оценка и результат. Пропущенные тоже видны.
+function lastGames(state, p, lang, limit = Infinity) {
+  const list = state.matches.filter(m => (m.status === 'live' || m.status === 'finished') && (m.homeId === p.clubId || m.awayId === p.clubId || state.events.some(e => e.matchId === m.id && e.playerId === p.id)))
+    .sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff)).slice(0, limit);
   const line = m => {
-    const home = m.homeId === p.clubId, rival = state.clubs.find(c => c.id === (home ? m.awayId : m.homeId)), s = score(m, state.events), [us, them] = home ? [s.home, s.away] : [s.away, s.home];
-    const mine = state.events.filter(e => e.matchId === m.id), did = f => mine.filter(f).length;
-    const goals = did(e => e.playerId === p.id && (e.type === 'goal' || e.type === 'penalty')), passes = did(e => e.playerInId === p.id && (e.type === 'goal' || e.type === 'penalty'));
-    return `<li><a href="#/match/${h(m.id)}"><small>${t('round', lang)} ${h(m.round)}</small><span>${crest(rival)}<b>${h(rival?.name[lang] ?? '')}</b></span><strong class="${us > them ? 'w' : us < them ? 'l' : 'd'}">${us}:${them}</strong>`
-      + `<em>${playerStats(p.id, [m], mine, state.lineups).minutes}'</em><span class="signs">${goals ? `<em class="g">⚽${goals > 1 ? goals : ''}</em>` : ''}${passes ? `<em class="a">${t('aShort', lang)}${passes > 1 ? passes : ''}</em>` : ''}${did(e => e.playerId === p.id && e.type === 'red') ? '<em class="rc"></em>' : did(e => e.playerId === p.id && e.type === 'yellow') ? '<em class="yc"></em>' : ''}</span>${rate(m.ratings[p.id])}</a></li>`;
+    const own = state.lineups?.find(l => l.matchId === m.id && l.players.includes(p.id))?.clubId ?? state.events.find(e => e.matchId === m.id && (e.playerId === p.id || e.playerInId === p.id))?.clubId ?? p.clubId;
+    const home = m.homeId === own, rival = state.clubs.find(c => c.id === (home ? m.awayId : m.homeId)), s = score(m, state.events), [us, them] = home ? [s.home, s.away] : [s.away, s.home];
+    const mine = state.events.filter(e => e.matchId === m.id), did = f => mine.filter(f).length, minutes = playerStats(p.id, [m], mine, state.lineups).minutes, goal = e => e.type === 'goal' || e.type === 'penalty';
+    const goals = did(e => e.playerId === p.id && goal(e)), passes = did(e => e.playerInId === p.id && goal(e)), card = ['red', 'yellow'].find(c => did(e => e.playerId === p.id && e.type === c));
+    const res = us > them ? 'w' : us < them ? 'l' : 'd', played = minutes > 0 || m.ratings?.[p.id];
+    return `<li class="outing${played ? '' : ' out'}"><a href="#/match/${h(m.id)}"><span class="vs">${crest(rival)}<b>${h(rival?.name[lang] ?? '')}</b><small>${t('round', lang)} ${h(m.round)}, ${t(home ? 'atHome' : 'atAway', lang).toLowerCase()}</small></span>`
+      + (played ? `<span class="signs">${minutes ? `<em class="min">${minutes}'</em>` : ''}${goals ? `<em class="g">⚽${goals > 1 ? goals : ''}</em>` : ''}${passes ? `<em class="a" title="${t('assists', lang)}">${t('aShort', lang)}${passes > 1 ? passes : ''}</em>` : ''}${card ? `<em class="${card === 'red' ? 'rc' : 'yc'}"></em>` : ''}${rate(m.ratings?.[p.id])}</span>` : `<span class="signs none">${t('didNotPlay', lang)}</span>`)
+      + `<strong>${us}:${them}</strong>${m.status === 'live' ? '<b class="res live">LIVE</b>' : `<b class="res ${res}">${t({ w: 'won', d: 'drawn', l: 'lost' }[res], lang)}</b>`}</a></li>`;
   };
-  return list.length ? `<h3>${t('lastGames', lang)}</h3><ul class="last-games">${list.reverse().map(line).join('')}</ul><p class="note">${t('ratingSample', lang)}</p>` : '';
+  return list.length ? `<h3>${t(limit < 99 ? 'lastGames' : 'matches', lang)}</h3><ul class="plays">${list.map(line).join('')}</ul>${list.some(m => m.ratings) ? `<p class="note">${t('ratingSample', lang)}</p>` : ''}` : '';
 }
 
 function season26(id, lang) {
@@ -110,7 +114,7 @@ export function playerView(state, id, lang, now, tab = 'all') {
       || state.events.some(e => e.matchId === m.id && (e.playerId === id || e.playerInId === id))))
     .sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff));
   const words = p.name.split(' ');
-  const tabs = { stats: playerReport(state, p, lang, 'stats'), career: careerReport(state, p, lang) + seasonsView(state, id, lang), games: lastGames(state, p, games, lang) };
+  const tabs = { stats: playerReport(state, p, lang, 'stats'), career: careerReport(state, p, lang) + seasonsView(state, id, lang) };
   const moves = careerView(state, p, lang), known = { overview: true, stats: tabs.stats, career: tabs.career || moves, matches: games.length };
   const open = tab === 'all' || known[tab] ? tab : 'overview', on = name => open === 'all' || open === name;
   const names = Object.keys(known).filter(k => known[k]);
@@ -122,10 +126,10 @@ export function playerView(state, id, lang, now, tab = 'all') {
     + `<h2>${words.length > 1 ? `<small>${h(words.slice(0, -1).join(' '))}</small> ` : ''}${h(words.at(-1))}</h2><dl>${facts}</dl><p class="acts">${SOFA[id]?.[6] && deep(id)?.stats ? `<a class="compare-link" href="#/compare/${h(id)}">${t('compareWith', lang)}</a>` : ''}<button type="button" class="compare-link" data-story="player" data-id="${h(id)}">${t('cardPic', lang)}</button></p></div></div>`
     + (names.length > 1 ? chips(names.map(k => [`#/player/${h(id)}/${k}`, t(k, lang), k === (open === 'all' ? 'overview' : open)])) : '')
     + (on('overview') ? (s.played ? `<h3>${t('season27', lang)}</h3>` + numbers([[s.played, t('matches', lang)], [s.minutes, t('minutes', lang)], [s.goals, t('goals', lang)],
-      [s.assists, t('assists', lang)], [s.yellow, t('yellows', lang)], [s.red, t('reds', lang)]]) : '') + season26(id, lang)
-      + cols(strongView(id, lang) + playerReport(state, p, lang, 'main'), (next ? `<h3>${t('nextMatch', lang)}</h3>${nextPoster(state, next, lang)}` : '') + inClubView(state, p, lang) + similarView(state, id, lang)) : '')
+      [s.assists, t('assists', lang)], [s.yellow, t('yellows', lang)], [s.red, t('reds', lang)]]) : '') + season26(id, lang) + recordsView(state, id, lang)
+      + cols((games.length ? lastGames(state, p, lang, 5) : '') + strongView(id, lang) + playerReport(state, p, lang, 'main'), (next ? `<h3>${t('nextMatch', lang)}</h3>${nextPoster(state, next, lang)}` : '') + inClubView(state, p, lang) + similarView(state, id, lang)) : '')
     + (on('stats') ? tabs.stats : '') + (on('career') ? cols(tabs.career, moves) : '')
-    + (on('matches') ? tabs.games + (games.length ? `<h3>${t('matches', lang)}</h3>${games.map(m => matchCard(state, m, lang, now)).join('')}` : '') : '');
+    + (on('matches') ? lastGames(state, p, lang) : '');
 }
 
 export const searchView = lang => `<input id="q" type="search" class="search" autocomplete="off" placeholder="${t('searchHint', lang)}" aria-label="${t('search', lang)}"><ul id="found" class="roster"></ul>`;
