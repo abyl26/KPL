@@ -86,7 +86,7 @@ export function guide(state, id, lang, title) {
   if (!info) return '';
   const near = state.clubs.filter(c => c.id !== id && distance(id, c.id) !== null).sort((a, b) => distance(id, a.id) - distance(id, b.id)).slice(0, 3);
   const map = `https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(`${info.stadium.replace(/[«»]/g, '')} ${info.city.ru}`)}`;
-  return `${title}<section class="guide"><div class="guide-city"><strong>${h(info.city[lang])}</strong><p>${h(info.stadium)}${info.capacity ? `, ${t('seatsN', lang).replace('{n}', String(info.capacity).replace(/\B(?=(\d{3})+$)/g, '\u00a0'))}` : ''}</p>`
+  return `${title}<section class="guide"><div class="guide-city"><strong style="--l:${Math.max(7, ...info.city[lang].split(/[ -]/).map(x => x.length + 1))}">${h(info.city[lang])}</strong><p>${h(info.stadium)}${info.capacity ? `, ${t('seatsN', lang).replace('{n}', String(info.capacity).replace(/\B(?=(\d{3})+$)/g, '\u00a0'))}` : ''}</p>`
     + `<a class="go" href="${map}" target="_blank" rel="noopener">${t('openMap', lang)}</a></div>`
     + `<div><h4>${t('guideSee', lang)}</h4><ul>${WORLD[id].see.map(x => `<li>${h(x[lang])}</li>`).join('')}</ul></div>`
     + `<div><h4>${t('guideNear', lang)}</h4><ul class="near">${near.map(c => { const km = distance(id, c.id); return `<li><a href="#/club/${h(c.id)}">${crest(c)}<span>${h(c.name[lang])}</span><b>${km ? `${String(km).replace(/\B(?=(\d{3})+$)/g, '\u00a0')} км` : t('sameCity', lang)}</b></a></li>`; }).join('')}</ul></div></section>`;

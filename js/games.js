@@ -83,7 +83,7 @@ export function elevenView(state, team, slot, lang, filter = { club: '', q: '' }
   const lines = rows.map((n, row) => {
     const from = at; at += n;
     const own = men.slice(from, at), names = own.map((p, i) => p ? last(p) : t(roles[from + i].toLowerCase() === 'gk' ? 'one_gk' : `one_${roles[from + i].toLowerCase()}`, lang));
-    return `<div class="line" style="--fit:${fit(names, rowWidth(row, rows.length))}">${own.map((p, i) => `<button type="button" class="dot${p ? '' : ' empty'}" data-slot="${from + i}" aria-pressed="${slot === from + i}" style="--n:0;${place(row, rows.length, i, n)}">`
+    return `<div class="line" style="--fit:${fit(names, rowWidth(row, rows.length))}">${own.map((p, i) => `<button type="button" class="dot${p ? '' : ' empty'}" data-slot="${from + i}" aria-pressed="${slot === from + i}" style="--n:0;--fit:${Math.max(.88, fit(Array(n).fill(names[i]), 320))};${place(row, rows.length, i, n)}">`
       + `<span class="token f-star"><i></i>${p ? (chest(p.id) ? `<img src="${chest(p.id)}" alt="">` : figure('', p.number || h(last(p)[0]))) : '<b class="plus">+</b>'}</span>${p ? `<i class="from">${crest(state.clubs.find(c => c.id === p.clubId))}</i>${rate(season(p.id))}` : ''}<span>${h(names[i])}</span></button>`).join('')}</div>`;
   }).join('');
   const mark = average(men.filter(Boolean).map(p => season(p.id)));

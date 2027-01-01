@@ -1,0 +1,28 @@
+/* Правка по общей проверке: ничего не наезжает, не режется и не рвётся по буквам */
+.zones > small { font-size:14px; } .trio .ace small, .trio .ace small .club { font-size:13px; } .leaders .trio .ace > span { font-size:clamp(13px,calc(128cqw / var(--l)),15px); }
+#app .pitch .dot > :is(.ball,.out) { font-size:12px; } #app .token i { font-size:max(12px,1em); }
+
+/* Страница игрока */
+#app .person h2 { line-height:1.08; overflow-wrap:normal; } #app .person h2 small { margin-bottom:2px; font-size:clamp(17px,.52em,28px); line-height:1.25; }
+@media (max-width:799px) {
+  #app .person .bio > a:first-child { padding-top:28px; } #app .person .bio h2 { min-height:134px; margin-top:12px; font-size:clamp(22px,7vw,34px); }
+  #app .person .bio dl { display:flex; flex-wrap:wrap; justify-content:flex-start; gap:10px 22px; }
+}
+
+/* Лица команды: номер и оценка над подписью, там их не срезает форма рамки */
+#app .faces b { top:auto; bottom:42px; left:10px; font-size:26px; } #app .faces .rate { top:auto; right:8px; bottom:42px; }
+#app .faces a { container-type:inline-size; } #app .faces span { padding:10px 4px; font-size:clamp(12px,calc(142cqw / var(--l)),16px); line-height:1.15; white-space:nowrap; overflow-wrap:normal; }
+
+/* Состав клуба */
+#app .clubpage .roster li a { padding-block:8px; } #app .clubpage .roster li a > span { overflow-wrap:normal; } #app .roster-head, #app .roster-head em { font-size:13px; letter-spacing:-.03em; }
+@media (max-width:560px) { #app .clubpage .roster li a > span.long { font-size:13px; letter-spacing:-.025em; } #app .roster-head, #app .roster-head em { font-size:12px; } #app .events .what :is(a,b) { font-size:14px; letter-spacing:-.015em; } }
+
+/* Город в разделе «Едешь на матч?» */
+.guide-city { container-type:inline-size; } #app .guide-city strong { font-size:clamp(26px,calc(138cqw / var(--l)),62px); overflow-wrap:normal; }
+
+/* ТВ-показ: имя целиком, номер на силуэте выше нижнего среза */
+#goal .tv-men figcaption > b small { white-space:normal; overflow:visible; text-overflow:clip; }
+.token .figure text { transform:translateY(-34px); }
+@media (max-width:799px) { #goal .tv-pitch .line .dot > span:last-child { padding-inline:2px; letter-spacing:-.03em; } }
+.tv-dot .token .figure text { display:none; }
+@media (max-width:799px) { .next-poster b { font-size:17px; overflow-wrap:normal; } }

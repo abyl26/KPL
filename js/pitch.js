@@ -87,12 +87,12 @@ function team(state, match, clubId, lang, meta, away) {
   const hot = id => id === best ? ' data-hot="best"' : events.some(e => e.playerId === id && (e.type === 'goal' || e.type === 'penalty')) ? ' data-hot="goal"' : '';
   let n = 0;
   // С фото номер переезжает в подпись, без фото остаётся на жетоне.
-  const dot = (p, where) => {
+  const dot = (p, where, inLine) => {
     const number = chest(p.id) && p.number ? `<i>${p.number}</i> ` : '';
-    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:${n++};${where}"${hot(p.id)}>${token(p)}${marks(events, p.id)}${rate(mark(match, p.id))}${facts(p, meta)}<span>${number}${h(label(p))}</span></a>`;
+    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:${n++};${where};--fit:${Math.max(.84, fit(Array(inLine).fill(label(p)), 306))}"${hot(p.id)}>${token(p)}${marks(events, p.id)}${rate(mark(match, p.id))}${facts(p, meta)}<span>${number}${h(label(p))}</span></a>`;
   };
   const all = [[keeper], ...lines];
-  const rows = all.map((line, row) => `<div class="line" style="--fit:${fit(line.map(label), rowWidth(row, all.length))};--fitw:${wideFit(line.map(label), all.length)}">${line.map((p, i) => dot(p, place(row, all.length, i, line.length, away))).join('')}</div>`);
+  const rows = all.map((line, row) => `<div class="line" style="--fit:${fit(line.map(label), rowWidth(row, all.length))};--fitw:${wideFit(line.map(label), all.length)}">${line.map((p, i) => dot(p, place(row, all.length, i, line.length, away), line.length)).join('')}</div>`);
   return {
     head: `<p class="pitch-team${away ? ' away' : ''}"${dark(colour) ? ' data-light' : ''} style="${themeStyle(clubId)}">${crest(club)}<span>${h(club?.name[lang])}</span><small>${sizes.join('-')}</small>${rate(average(list.map(p => mark(match, p.id))))}${teamFacts(list, meta)}`
       + (COACHES[clubId] ? `<em class="coach">${t('coach', lang)}: ${h(COACHES[clubId])}</em>` : '') + '</p>',
@@ -181,8 +181,12 @@ export function pitch(state, match, lang, meta = PLAYERS) {
 export function tvField(state, clubId, lineup, lang, meta = PLAYERS) {
   const { keeper, lines } = arrange(lineup.players.map(id => state.players.find(p => p.id === id)).filter(Boolean), lineup.formation, meta), rows = [[keeper], ...lines];
   let n = 0;
-  const dot = (p, where) => `<span class="dot tv-dot" style="--n:${n++};${where}">${token(p)}<span>${p.number ? `<i>${p.number}</i> ` : ''}${h(surname(p))}</span></span>`;
-  return `<div class="pitch solo tv-pitch">${stand(state, [clubId], lang)}<div class="field">${TURF}<div class="half home" style="${themeStyle(clubId)}">${rows.map((l, row) => `<div class="line" style="--fit:${fit(l.map(surname), rowWidth(row, rows.length))}">${l.map((p, i) => dot(p, place(row, rows.length, i, l.length))).join('')}</div>`).join('')}</div></div></div>`;
+  // Ряды стоят через равный шаг: иначе у дальней бровки фото закрывают фамилии.
+  const level = row => `;--ty:${Math.round((92 - 80 * row / Math.max(1, rows.length - 1)) * 100) / 100}`;
+  // Четверо и пятеро в ряду расходятся шире: длинным фамилиям нужно место.
+  const wider = (where, n) => n < 4 ? where : where.replace(/--tx:([\d.]+)/, (_, x) => `--tx:${Math.round((50 + (x - 50) * 1.12) * 100) / 100}`);
+  const dot = (p, where, inLine) => `<span class="dot tv-dot" style="--n:${n++};--fit:${Math.max(.8, fit(Array(inLine).fill(surname(p)), 335))};${where}">${token(p)}<span>${p.number ? `<i>${p.number}</i> ` : ''}${h(surname(p))}</span></span>`;
+  return `<div class="pitch solo tv-pitch" style="--rows:${rows.length}">${stand(state, [clubId], lang)}<div class="field">${TURF}<div class="half home" style="${themeStyle(clubId)}">${rows.map((l, row) => `<div class="line" style="--fit:${fit(l.map(surname), rowWidth(row, rows.length))}">${l.map((p, i) => dot(p, wider(place(row, rows.length, i, l.length), l.length) + level(row), l.length)).join('')}</div>`).join('')}</div></div></div>`;
 }
 
 // Сборная сезона или тура: у всех одна форма, о клубе говорит эмблема.
@@ -190,9 +194,9 @@ const star = p => `<span class="token f-star"><i></i>${chest(p.id) ? `<img src="
 export function dream(state, list, formation, lang, mark = season) {
   const { keeper, lines } = arrange(list, formation, PLAYERS);
   const rows = [[keeper], ...lines];
-  const dot = (p, where) => {
+  const dot = (p, where, inLine) => {
     const club = state.clubs.find(c => c.id === p.clubId);
-    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:0;${where}">${star(p)}<i class="from">${crest(club)}</i>${rate(mark(p.id))}<span>${h(surname(p))}</span></a>`;
+    return `<a class="dot" href="#/player/${h(p.id)}" style="--n:0;--fit:${Math.max(.88, fit(Array(inLine).fill(surname(p)), 320))};${where}">${star(p)}<i class="from">${crest(club)}</i>${rate(mark(p.id))}<span>${h(surname(p))}</span></a>`;
   };
-  return `<div class="pitch solo dream"><div class="field">${TURF}<div class="half home" data-cut="stripes">${rows.map((l, row) => `<div class="line" style="--fit:${fit(l.map(surname), rowWidth(row, rows.length))}">${l.map((p, i) => dot(p, place(row, rows.length, i, l.length))).join('')}</div>`).join('')}</div></div></div>`;
+  return `<div class="pitch solo dream"><div class="field">${TURF}<div class="half home" data-cut="stripes">${rows.map((l, row) => `<div class="line" style="--fit:${fit(l.map(surname), rowWidth(row, rows.length))}">${l.map((p, i) => dot(p, place(row, rows.length, i, l.length), l.length)).join('')}</div>`).join('')}</div></div></div>`;
 }
